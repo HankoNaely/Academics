@@ -4,7 +4,7 @@ from scipy.optimize import curve_fit
 
 # Données
 T_exp = np.array([77, 100, 130, 160, 200, 240, 280, 300]) #K
-lambda_exp = np.array([774.8, 777.3, 781.5, 787.0, 795.8, 806.1, 814.7, 818.5]) # nm
+lambda_exp = np.array([]) # nm
 delta_lambda = 0.5  # incertitude sur lambda
 
 # Conversion + propa des incertitudes

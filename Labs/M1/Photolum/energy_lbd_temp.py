@@ -20,6 +20,7 @@ conf_GaAs_5nm   = (78.3 + 14.7) * 1e-3
 conf_GaAs_8nm   = (42.9 + 6.85) * 1e-3   
 conf_GaAs_bulk  = 0.0                    #(massif, pas de confinement)
 conf_InGaAs_8nm = (19.8 + 5.01) * 1e-3   
+conf_SR_8ML = (0.293 + 0.065) #?
 
 # CALCULS EN FONCTION DE LA TEMPÉRATURE
 T = np.linspace(77, 300, 224)
@@ -29,11 +30,13 @@ varshni_shift = (alpha * T**2) / (T + beta)
 Eg_GaAs_T = Eg_GaAs_0K - varshni_shift
 Eg_InGaAs_T = Eg_InGaAs_0K - varshni_shift
 
+
 # Énergies d'émission hv_f = Eg(T) + Ec_e + Ec_h (en eV)
 E_GaAs_5nm   = Eg_GaAs_T + conf_GaAs_5nm
 E_GaAs_8nm   = Eg_GaAs_T + conf_GaAs_8nm
 E_GaAs_bulk  = Eg_GaAs_T + conf_GaAs_bulk
 E_InGaAs_8nm = Eg_InGaAs_T + conf_InGaAs_8nm
+E_SR_8ML   = Eg_GaAs_T + conf_SR_8ML
 
 # Longueurs d'onde d'émission lambda = hc / E (en nm)
 hc_const = 1239.84193  # eV * nm
@@ -41,16 +44,17 @@ lambda_GaAs_5nm   = hc_const / E_GaAs_5nm
 lambda_GaAs_8nm   = hc_const / E_GaAs_8nm
 lambda_GaAs_bulk  = hc_const / E_GaAs_bulk
 lambda_InGaAs_8nm = hc_const / E_InGaAs_8nm
+lambda_SR_8ML   = hc_const / E_SR_8ML
 
 
 # EXPORT DU TABLEAU DE DONNÉES (CSV)
-T_sample = np.arange(77, 301, 20)
+T_sample = np.arange(83, 301, 20)
 if 300 not in T_sample:
     T_sample = np.append(T_sample, 300)
 
 # ou d'avance quand on aura nos mesures éventuellement à des T fixés
-# T_array = []
-# T_sample = np.array(T_array, dtype=float)
+'''T_array = [77, 83, 100, 130, 160, 200, 240, 280, 300]
+T_sample = np.array(T_array, dtype=float)'''
 
 varshni_sample = (alpha * T_sample**2) / (T_sample + beta)
 Eg_GaAs_sample = Eg_GaAs_0K - varshni_sample
