@@ -3,13 +3,13 @@
 # ===========================================
 import os
 import warnings
+import itertools
 import numpy as np
 import matplotlib.pyplot as plt
 from astropy.wcs import FITSFixedWarning
 import astropy.io.fits as pf
 from numpy.polynomial import Polynomial
 from astropy.time import Time
-from astroplan.plots import plot_airmass
 import astropy.units as u
 from astropy.coordinates import EarthLocation
 from astroplan import Observer
@@ -46,6 +46,7 @@ with pf.open(os.path.join(data_dir, 'reduced', 'gamma_Cas_3_fw_s1d.fit')) as hdu
     # col 0 = lambda, col 1 = flux according to printed headers
     lam_gamma = hdul_gam[1].data['wavelength'] # col 0
     flux_gamma = hdul_gam[1].data['flux'] # col 1
+    sigma_gamma = hdul_gam[1].data.field(2) # col 2 = uncertainty (selected by index, check name in printed header)
 
 with pf.open(os.path.join(data_dir, 'reduced', 'epsilon_Cas_3_fw_s1d.fit')) as hdul_eps:
     print("EPSILON CAS HEADER")
@@ -59,6 +60,7 @@ with pf.open(os.path.join(data_dir, 'reduced', 'epsilon_Cas_3_fw_s1d.fit')) as h
     
     lam_epsilon = hdul_eps[1].data['wavelength']
     flux_epsilon = hdul_eps[1].data['flux']
+    sigma_epsilon = hdul_eps[1].data.field(2) # col 2 = uncertainty
 
 # Header display
 def print_header(name, h0, h1):
@@ -78,6 +80,10 @@ e_time_gam = header_gam0['EXPOSURE']
 flux_eps_norm = flux_epsilon/e_time_eps
 flux_gam_norm = flux_gamma/e_time_gam
 
+# Uncertainties, normalized the same way (electron/s)
+sig_eps_norm = sigma_epsilon/e_time_eps
+sig_gam_norm = sigma_gamma/e_time_gam
+
 
 print_header("Gamma Cas", header_gam0, header_gam1)
 print_header("Epsilon Cas", header_eps0, header_eps1) 
@@ -88,17 +94,23 @@ print_header("Epsilon Cas", header_eps0, header_eps1)
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 7), sharex=True)
 
 # Epsilon Cas (Reference)
-ax1.plot(lam_epsilon, flux_eps_norm, color='tab:blue', lw=1)
+ax1.plot(lam_epsilon, flux_eps_norm, color='tab:blue', lw=1, label='Flux')
+ax1.fill_between(lam_epsilon, flux_eps_norm - sig_eps_norm, flux_eps_norm + sig_eps_norm,
+                 color='tab:blue', alpha=0.3, lw=0, label=r'$\pm 1\sigma$')
 ax1.set_title("Pre-calibrated spectrum of Epsilon Cas (Reference)")
 ax1.set_ylabel(r"Flux $(e^{-}/s)$")
 ax1.grid(True, alpha=0.3)
+ax1.legend(loc='upper right')
 
 # Gamma Cas (Target)
-ax2.plot(lam_gamma, flux_gam_norm, color='tab:red', lw=1)
+ax2.plot(lam_gamma, flux_gam_norm, color='tab:red', lw=1, label='Flux')
+ax2.fill_between(lam_gamma, flux_gam_norm - sig_gam_norm, flux_gam_norm + sig_gam_norm,
+                 color='tab:red', alpha=0.3, lw=0, label=r'$\pm 1\sigma$')
 ax2.set_title("Pre-calibrated spectrum of Gamma Cas (Target)")
 ax2.set_xlabel("Wavelength (A)")
 ax2.set_ylabel(r"Flux $(e^{-}/s)$")
 ax2.grid(True, alpha=0.3)
+ax2.legend(loc='upper right')
 
 plt.tight_layout()
 plt.show()
@@ -175,67 +187,8 @@ viz = (lam_vizier_eps_c >= lam_min) & (lam_vizier_eps_c <= lam_max)
 lam_vizier_eps_c_masked = lam_vizier_eps_c[viz]
 flux_vizier_eps_c_masked = flux_vizier_eps_c[viz]
 
-# For each Vizier wavelength, find the closest matching wavelength in observed spectrum
-lam_epsilon_corr_res = np.zeros_like(lam_vizier_eps_c_masked)
-flux_eps_norm_corr_res = np.zeros_like(flux_vizier_eps_c_masked)
-for i, lam in enumerate(lam_vizier_eps_c_masked):
-    idx = np.argmin(np.abs(lam_epsilon - lam))
-    lam_epsilon_corr_res[i] = lam_epsilon[idx]
-    flux_eps_norm_corr_res[i] = flux_eps_norm[idx]
-
-
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 7), sharex=True)
-
-# Epsilon Cas (Original)
-ax1.plot(lam_epsilon, flux_eps_norm, color='tab:blue', lw=1)
-ax1.set_title("Pre-calibrated spectrum of Epsilon Cas (Original)")
-ax1.set_ylabel(r"Flux $(e^{-}/s)$")
-ax1.grid(True, alpha=0.3)
-
-# Gamma Cas (Target)
-ax2.plot(lam_epsilon_corr_res, flux_eps_norm_corr_res, color='tab:blue', lw=1)
-ax2.set_title("Pre-calibrated spectrum of Epsilon Cas (Sampling corrected)")
-ax2.set_xlabel("Wavelength (A)")
-ax2.set_ylabel(r"Flux $(e^{-}/s)$")
-ax2.grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.show()
-
-# Save as figure 3
-fig.savefig(os.path.join(fig_dir, 'figure_3.png'))
-plt.show()
-
-# Ratio
-# Transfer function in [mW/m²/cm] / e⁻
-transfer_fct_maybe = flux_vizier_eps_c_masked/flux_eps_norm_corr_res
-
-fig, ax1 = plt.subplots(1, figsize=(11, 7), sharex=True)
-
-# Epsilon Cas (Target)
-ax1.plot(lam_epsilon_corr_res, transfer_fct_maybe, color='tab:blue', lw=1)
-ax1.set_title("Transfer function using sampling corrected spectrum")
-ax1.set_xlabel("Wavelength (A)")
-ax1.set_ylabel(r"Transfer function (maybe)")
-ax1.grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.show()
-
-# Save as figure 4
-fig.savefig(os.path.join(fig_dir, 'figure_4.png'))
-plt.show()
-
 # ============================================
-# PLAN :
-# The sampling correction seems to be effective, however, it is not the only issue
-# Obviously, we have unwanted peaks on the transfer function, it is probably due to a resolution mismatch  between the two instruments
-# Try to fit on the initial spectrum so that we get rid of the peaks, and then these peaks should disappear ?
-# Maybe try to fit on flux_eps_norm_corr_res ?
-# OKEY
-# First, we fit the original spectrum lam_epsilon to a polyfit
-# Then we get rid of the peaks by masking them (identifying the peaks by how far they are from the first fit value)
-# Then we refit on the masked spectrum
+# CONTINUUM FITS OF EPSILON CAS
 # ============================================
 
 # band around known lines, masked from the start, tuned by eye.
@@ -255,8 +208,8 @@ lam_obs = lam_epsilon[obs]
 flux_obs = flux_eps_norm[obs]
 
 # Polynomial fit function
-deg = 7
-nsig = 1.6
+deg = 6
+nsig = 3
 n_iter = 3
 
 def fit_continuum(lam, flux, windows, deg=deg, nsig=nsig, n_iter=n_iter):
@@ -270,16 +223,17 @@ def fit_continuum(lam, flux, windows, deg=deg, nsig=nsig, n_iter=n_iter):
     # refit n_iter time using the nsig*std as threshold on residus
     for _ in range(n_iter):
         resid = flux - p(lam)
-        good &= np.abs(resid) < nsig * np.std(resid)
+        good &= np.abs(resid) < nsig * np.std(resid[good])
         p = Polynomial.fit(lam[good], flux[good], deg)
 
     fit = p(lam)
     res = flux - fit
-    std_res = np.std(res)
+    res_g = res[good]
+    std_res = np.std(res_g)
     sig = nsig * std_res
-    rmse = np.sqrt(np.mean((res)**2))
-    ratio = rmse/np.std(flux) # should be close to 0
-    r2 = 1 - np.sum(res**2) / np.sum((flux - np.mean(flux))**2) # should be close to 1
+    rmse = np.sqrt(np.mean((res_g)**2))
+    ratio = rmse/np.std(flux[good]) # should be close to 0
+    r2 = 1 - np.sum(res_g**2) / np.sum((flux[good] - np.mean(flux[good]))**2) # should be close to 1
     return p, good, fit, res, sig, rmse, r2, ratio
 
 # RMSE COMPARISON
@@ -350,8 +304,15 @@ fig.suptitle("Epsilon Cas: first fit vs final fit")
 fig.savefig(os.path.join(fig_dir, 'figure_5.png'), dpi=200, bbox_inches='tight')
 plt.show()
 
-# Vizier windows if necessary
+# ============================================
+# CONTINUUM FIT OF THE VIZIER EPSILON CAS
+# ============================================
 viz_windows = [
+    (3960, 3990),   
+    (4015, 4035),   
+    (4090, 4140),  
+    (4325, 4350),   
+    (4860, 4890),   
 ]
 
 # Fit
@@ -389,18 +350,17 @@ fig.savefig(os.path.join(fig_dir, 'figure_6.png'), dpi=200, bbox_inches='tight')
 plt.show()
 
 
+# ============================================
+# TRANSFER FUNCTION AND CALIBRATED GAMMA CAS
+# ============================================
+
 # Transfer function from the ratio of the two fits
 R = P_viz(lam_obs) / P_obs(lam_obs)
 
-# R evaluated at the points of the maybe-maybe not ratio, for proper comparison
-R_at_first = P_viz(lam_epsilon_corr_res) / P_obs(lam_epsilon_corr_res)
-rel_diff = (transfer_fct_maybe - R_at_first) / R_at_first
-
 fig, ax = plt.subplots(figsize=(11, 7))
 
-ax.plot(lam_epsilon_corr_res, transfer_fct_maybe, color='tab:blue', lw=1, label='First try: Vizier / observed (point by point)')
 ax.plot(lam_obs, R, color='tab:red', lw=2, label=r'$P_{\rm viz}/P_{\rm obs}$')
-ax.set_title("Transfer function: ratio of fits vs first try")
+ax.set_title("Transfer function: ratio of fits")
 ax.set_ylabel(r"Transfer function $(mW\,m^{-2}\,cm^{-1}) / (e^{-}/s)$")
 ax.set_xlabel('Wavelengths (A)')
 ax.grid(True, alpha=0.3)
@@ -408,7 +368,6 @@ ax.legend(loc='upper right')
 
 fig.savefig(os.path.join(fig_dir, 'figure_7.png'), dpi=200, bbox_inches='tight')
 plt.show()
-
 
 
 # Gamma Cas, restricted to the range where R is defined
@@ -433,6 +392,109 @@ plt.tight_layout()
 fig.savefig(os.path.join(fig_dir, 'figure_8.png'), dpi=200, bbox_inches='tight')
 plt.show()
 
+
+
+# ============================================
+# UNCERTAINTY OF CALIBRATED GAMMA CAS
+# ============================================
+# --------------------------------------------------------------------------
+# PART A : STATISTICAL ERROR FROM THE COVARIANCE MATRIX OF THE FIT
+# --------------------------------------------------------------------------
+# covariance matrix computation from Claude bcs apparently polynomial.fit doesn't compute it naturally ......... :(
+
+def fit_band(P, lam, flux, good, lam_eval, sigma=None):
+    deg_ = P.degree()
+    off, sc = P.mapparms()                          # x_scaled = off + sc * lam
+    A = np.vander((off + sc * lam)[good], deg_ + 1, increasing=True)
+
+    if sigma is None:
+        res = flux[good] - P(lam[good])
+        dof = good.sum() - (deg_ + 1)               # degrees of freedom
+        s2 = res @ res / dof                        # residual variance
+        C = s2 * np.linalg.inv(A.T @ A)
+    else:
+        w = 1.0 / sigma[good]**2
+        C = np.linalg.inv(A.T @ (A * w[:, None]))   # inv(A^T W A)
+
+    V = np.vander(off + sc * lam_eval, deg_ + 1, increasing=True)
+    return np.sqrt(np.einsum('ij,jk,ik->i', V, C, V))   # sigma of the fitted curve
+
+# Relative uncertainty of P_obs on the Gamma Cas wavelength grid
+sig_Pobs_resid = fit_band(P_obs, lam_obs, flux_obs, good_obs, lam_g)
+sig_Pobs_noise = fit_band(P_obs, lam_obs, flux_obs, good_obs, lam_g, sigma=sig_eps_norm[obs])
+rel_stat = sig_Pobs_resid / P_obs(lam_g)            # used below (more conservative)
+rel_stat_noise = sig_Pobs_noise / P_obs(lam_g)      # photon-noise-only, for comparison
+
+# Vizier treated as exact -> no P_viz term. Relative error of T from the fit = rel_stat.
+print(f"[A] fit covariance, residual-based : median {100*np.median(rel_stat):.3f} %, "
+      f"max {100*rel_stat.max():.3f} %")
+print(f"[A] fit covariance, pixel noise only: median {100*np.median(rel_stat_noise):.3f} %, "
+      f"max {100*rel_stat_noise.max():.3f} %")
+
+
+# --------------------------------------------------------------------------
+# PART B : MODEL ERROR FROM THE SPREAD OVER ANALYSIS VARIANTS
+# --------------------------------------------------------------------------
+# variability of the model 
+#   - degree of the observed fit  : deg-1, deg, deg+1
+#   - degree of the Vizier fit    : deg-1, deg, deg+1  
+#   - clipping level (nsig)       : 2.5, 3, 4
+# The line windows are kept fixed (chosen by eye, not varied here).
+# The standard deviation over the variants is the model uncertainty. 
+def transfer_variant(deg_obs, deg_viz, nsig_):
+    Po, *_ = fit_continuum(lam_obs, flux_obs, eps_line_windows, deg=deg_obs, nsig=nsig_)
+    Pv, *_ = fit_continuum(lam_vizier_eps_c_masked, flux_vizier_eps_c_masked,
+                           viz_windows, deg=deg_viz, nsig=nsig_)
+    return Pv(lam_g) / Po(lam_g)
+
+# our actual transfer function for std computation
+T_ref = P_viz(lam_g) / P_obs(lam_g)                 
+
+T_all = np.array([
+    transfer_variant(d_o, d_v, ns)
+    # 27 variants
+    for d_o, d_v, ns in itertools.product((deg - 1, deg, deg + 1), (deg - 1, deg, deg + 1), (2.5, 3, 4))
+    ])                           
+
+rel_model = T_all.std(axis=0) / T_ref             
+print(f"[B] variants spread of T : median {100*np.median(rel_model):.2f} %, "
+      f"max {100*rel_model.max():.2f} % at {lam_g[np.argmax(rel_model)]:.0f} A")
+
+
+# --------------------------------------------------------------------------
+# PART C : PIXEL NOISE OF GAMMA CAS + COMBINATION
+# --------------------------------------------------------------------------
+# Relative pixel noise of the Gamma Cas spectrum (using uncertainty from obvs data
+rel_gam = sig_gam_norm[g] / flux_gam_norm[g]
+
+# Combination in quadrature (independent sources):
+#   (sigma_F / F)^2 = rel_gam^2 + rel_stat^2 + rel_model^2
+# rel_stat and rel_model come from smooth curves, so they are the SAME
+# systematic shift for neighbouring pixels. Do not average them down when binning
+# or integrating the spectrum. rel_gam, on the other hand, does average down.
+# The Rayleigh correction multiplies the flux by a known factor, so these relative
+# errors apply unchanged to flux_gam_cal_R.
+rel_total = np.sqrt(rel_gam**2 + rel_stat**2 + rel_model**2)
+sig_cal = flux_gam_cal * rel_total
+
+print(f"[C] Gamma Cas pixel noise         : median {100*np.median(rel_gam):.3f} %")
+print(f"[total] median {100*np.median(rel_total):.2f} %, max {100*rel_total.max():.2f} %")
+
+fig, ax = plt.subplots(figsize=(10, 9))
+
+# calibrated spectrum with the total band
+ax.plot(lam_g, flux_gam_cal, color='tab:red', lw=1, label='Gamma Cas, calibrated')
+ax.fill_between(lam_g, flux_gam_cal - sig_cal, flux_gam_cal + sig_cal, color='tab:red', alpha=0.3, lw=0, label=r'$\pm 1\sigma$ (total)')
+ax.set_xlabel("Wavelength (A)")
+ax.set_ylabel(r"Flux $(mW\,m^{-2}\,cm^{-1})$")
+ax.grid(True, alpha=0.3)
+ax.legend(loc='upper right')
+
+plt.tight_layout()
+fig.savefig(os.path.join(fig_dir, 'figure_11.png'), dpi=200, bbox_inches='tight')
+plt.show()
+
+
 # ============================================
 # AIRMASS & DIFFERENTIAL EXTINCTION CHECK
 # ============================================
@@ -453,7 +515,7 @@ t_gam = t0_gam + (t1_gam - t0_gam) * 0.5
 # Exact airmass at each observation midpoint
 X_gam_obs = ObsFdS.altaz(t_gam, gam_cas).secz.value
 X_eps_obs = ObsFdS.altaz(t_eps, eps_cas).secz.value
-delta_X = abs(X_gam_obs - X_eps_obs)
+delta_X = X_gam_obs - X_eps_obs
 
 print(f"Gamma Cas   ({t_gam.strftime('%H:%M:%S')} UTC) -> Airmass = {X_gam_obs:.4f}")
 print(f"Epsilon Cas ({t_eps.strftime('%H:%M:%S')} UTC) -> Airmass = {X_eps_obs:.4f}")
@@ -484,7 +546,95 @@ ax.legend(loc='upper right')
 fig.savefig(os.path.join(fig_dir, 'figure_9.png'), dpi=200, bbox_inches='tight')
 plt.show()
 
-'''
-# compute the incertitude on the transfer function
-# compute the delta between vizier curve and our transfer function * gamma
-'''
+
+# Rayleigh-only extinction, mag/airmass (Hansen & Travis 1974)
+def k_rayleigh(lam_A, P_ratio=1.0):
+    lam_um = lam_A / 1e4
+    tau_R = 0.008569 * lam_um**-4 * (1 + 0.0113*lam_um**-2 + 0.00013*lam_um**-4)
+    return 1.086 * tau_R * P_ratio
+
+# Correction factor and corrected flux
+k_R = k_rayleigh(lam_g)
+ext_corr_R = 10**(0.4 * k_R * delta_X)
+flux_gam_cal_R = flux_gam_cal * ext_corr_R
+
+print(f"Correction at {lam_g.min():.0f} A: {100*(ext_corr_R[0]-1):+.2f} %")
+print(f"Correction at {lam_g.max():.0f} A: {100*(ext_corr_R[-1]-1):+.2f} %")
+
+# Plot
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8), sharex=True)
+ax1.plot(lam_g, k_R, color='tab:blue')
+ax1.set_ylabel(r"$k_R$ (mag/airmass)")
+ax1.set_title("Rayleigh extinction and resulting correction")
+ax1.grid(True, alpha=0.3)
+
+ax2.plot(lam_g, 100*(ext_corr_R - 1), color='tab:red')
+ax2.set_ylabel("Correction (%)")
+ax2.set_xlabel("Wavelength (A)")
+ax2.grid(True, alpha=0.3)
+fig.savefig(os.path.join(fig_dir, 'figure_10.png'), dpi=200, bbox_inches='tight')
+plt.show()
+
+# Compare before/after against Vizier
+fig, ax = plt.subplots(figsize=(11, 7))
+ax.plot(lam_g, flux_gam_cal, color='tab:red', lw=1, label='Calibrated, no extinction correction')
+ax.plot(lam_g, flux_gam_cal_R, color='tab:green', lw=1, label='Calibrated + Rayleigh correction')
+ax.plot(lam_vizier_gam_c[vg], flux_vizier_gam_c[vg], color='k', lw=1.5, marker='.', ms=3, label='Gamma Cas (Vizier)')
+ax.set_xlabel("Wavelength (A)")
+ax.set_ylabel(r"Flux $(mW\,m^{-2}\,cm^{-1})$")
+ax.legend(loc='upper right')
+ax.grid(True, alpha=0.3)
+plt.show()
+
+
+def bin_average(lam, flux, centers, width=50.0):
+    out = np.full(centers.size, np.nan)
+    for i, c in enumerate(centers):
+        m = np.abs(lam - c) <= width / 2
+        if m.any():
+            out[i] = flux[m].mean()
+    return out
+
+c = lam_vizier_eps_c_masked
+eps_b = bin_average(lam_epsilon, flux_eps_norm, c)
+gam_b = bin_average(lam_gamma, flux_gam_norm, c)
+viz_gam = np.interp(c, lam_vizier_gam_c, flux_vizier_gam_c)
+double_ratio = (gam_b / eps_b) / (viz_gam / flux_vizier_eps_c_masked)
+
+plt.plot(c, double_ratio, marker='.')
+plt.axhline(1, color='k', lw=0.8)
+plt.xlabel("Wavelength (A)")
+plt.ylabel("Observed Gamma/Epsilon over Vizier Gamma/Epsilon")
+plt.show()
+
+# ============================================
+# FINAL COMPARISON PLOT (WITH UNCERTAINTIES)
+# ============================================
+sig_cal_R = flux_gam_cal_R * rel_total
+
+fig, ax = plt.subplots(figsize=(11, 7))
+
+# 1. Uncorrected calibrated spectrum (no uncertainty band)
+ax.plot(lam_g, flux_gam_cal, color='tab:red', lw=1, alpha=0.75,
+        label='Calibrated (no extinction correction)')
+
+# 2. Rayleigh-corrected calibrated spectrum + ±1σ uncertainty band
+ax.plot(lam_g, flux_gam_cal_R, color='tab:green', lw=1.2,
+        label='Calibrated + Rayleigh correction')
+ax.fill_between(lam_g, flux_gam_cal_R - sig_cal_R, flux_gam_cal_R + sig_cal_R,
+                color='tab:green', alpha=0.25, lw=0,
+                label=r'$\pm 1\sigma$ (Rayleigh-corrected)')
+
+# 3. Vizier reference spectrum
+ax.plot(lam_vizier_gam_c[vg], flux_vizier_gam_c[vg], color='k', lw=1.5,
+        marker='.', ms=3, label='Gamma Cas (Vizier)')
+
+ax.set_title("Flux-calibrated spectrum of Gamma Cas: extinction & uncertainty comparison")
+ax.set_xlabel("Wavelength (A)")
+ax.set_ylabel(r"Flux $(mW\,m^{-2}\,cm^{-1})$")
+ax.grid(True, alpha=0.3)
+ax.legend(loc='upper right')
+
+plt.tight_layout()
+fig.savefig(os.path.join(fig_dir, 'figure_12.png'), dpi=200, bbox_inches='tight')
+plt.show()
