@@ -1,0 +1,76 @@
+Rapport de Projet Astrophysique 1 HAP703P
+=========================================
+
+:date: 19/11/2026
+:auteur: Julien Morin <julien.morin@umontpellier.fr>
+
+
+Modèle LaTeX et compilation
+---------------------------
+* Vous n'avez pas besoin de modifier le contenu du dossier 'sty', seulement celui du répertoire racine et du sous-répertoire 'fig'
+
+* Renommez le fichier principal aaaa-projet_HAP703P_M1CCP_Nom1_Nom2.tex en remplaçant aaaa par l'année, et indiquez vos noms, de même pour le fichier .bib correspondant. Vous pouvez ensuite mettre à jour ce nom de fichier dans le Makefile sur la ligne qui commence par "FILE=" si vous souhaitez utiliser la commande make, ainsi que dans la commande "\bibliography" située ligne 53 du fichier principal
+
+* Lisez les commentaires dans chaque fichier tex qui vous guident pour la rédaction
+
+* pour modifier l'image de couverture remplacez le fichier fig/cover.jpg
+
+* Le rapport se compile avec PDFLaTeX sous TexMaker, Overleaf (www.overleaf.com) ou bien en ligne de commande avec 'make all' (il faut adapter la ligne "FILE=" dans le Makefile)
+
+Consignes pour la rédaction
+---------------------------
+* langue de rédaction : français ou anglais au choix
+  * dans tous les cas le résumé (dernière page) doit être rédigé dans les deux langues
+
+* format informatique : 
+  * le rapport doit être rendu sous forme d'un fichier PDF de 10 Mo maximum
+  * le rapport doit être accompagné des notebooks jupyter numérotés permettant d'obtenir les principales mesures et figures du rapport
+  
+* longueur du rapport :
+  * conserver les réglages de police de caractères et de marges du modèle
+  * 6 pages max pour le corps de texte (sections, figures et tables, hors couverture, annexes, bibliographie, résumés)
+  * 1 page max pour la bibliographie et les références en ligne
+  * 1 page *obligatoire* d'annexe sur l'utilisation de l'IAg
+  * 2 pages max d'annexes libres (figures supplémentaires, tableaux, morceaux de code)
+  * 1 page max pour les résumés, contributions, remerciements
+  --> avec la couverture, le sommaire et les sauts de page du modèle le PDF final est composé de *12 pages maximum*
+
+Critères et barème de notation
+------------------------------
+* Niveau de rédaction global du rapport [4 points]
+  * texte synthétique tout en étant clair, précis et complet au vu du sujet traité
+  * présentation des concepts et des calculs correspondant à un niveau M1
+
+* Structure et contenu du rapport [9 points]
+  * toutes les étapes du projet ont été réalisées et décrites dans le rapport
+  * bonne exploitation, voire modification à bon escient, de la structure proposée
+
+* Forme du rapport [4 points]
+  * respect des règles de citation des références bibliographiques
+  * pertinence et qualité des illustrations
+  * respect des consignes de rédaction
+  * orthographe, syntaxe, vocabulaire
+
+* Code python [3 points]
+  * le code est fonctionnel et permet de reproduire les figures et principaux résultats du rapport
+  * le code est rédigé clairement, avec des commentaires pertinents et s'exécute efficacement
+
+Recommandations
+---------------
+* Un rapport scientifique est attendu, ce ne doit pas être ni un récit linéaire de vos observations, ni un tutoriel de traitements de données sous python et encore moins une notice touristique sur les instruments et observatoires
+  * inspirez vous du style des articles scientifiques
+  * rédigez en ayant pour objectif qu'un autre étudiant de M1 puisse comprendre votre projet et ait les informations nécessaires pour reproduire votre étude
+
+* Le rapport doit mettre en valeur le sens critique et le recul dont vous savez faire preuve : commentez les résultats obtenus, comparez avec la littérature, basez vous (si possible) sur des raisonnements quantitatifs
+
+* La citation des références bibliographiques est importante :
+  * pour créditer les auteurs d'une étude et ne pas donner l'impression de plagier
+  * pour illustrer le contexte, appuyer vos hypothèses, discuter vos résultats...
+  * toutes les références doivent être citées dans le texte de manière pertinente
+  * il est important de citer correctement des références fournies dans le cours voire d'en trouver quelques autres
+  * les livres de niveau master/recherche et les articles publiés dans les revues à comité de lecture sont à privilégier et à rechercher via NASA ADS, arXiv, google Scholar
+  * utiliser le service Science Explorer/ADS https://scixplorer.org/ pour exporter les citations en bibtex
+  * conserver le format de citation sous la forme "Chandrasekhar (1961)" et pas "[1]"
+  * pour faire références à des sites web, utiliser la section dédiée "Web references"
+  * wikipedia peut être utile pour trouver des références, mais il faut citer les références originales
+  * les rapports seront analysés avec l'outil compilatio pour évaluer les similitudes avec des documents existants

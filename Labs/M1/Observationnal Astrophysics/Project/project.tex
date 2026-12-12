@@ -1,0 +1,105 @@
+\documentclass{article}
+\usepackage{amsmath, amssymb}
+\usepackage{enumitem}
+
+\begin{document}
+
+% Inline math: $E = mc^2$
+Pour une étoile donnée $i$, on peut écrire le spectre obtenu comme :\\
+\[e_i(\lambda) = F_i(\lambda)\cdot A_i(\lambda)\cdot S_i(\lambda) \cdot I_i(\lambda)\]
+
+avec respectivement $F(\lambda)$ le flux véritable de l'étoile observée, $A(\lambda)$ la transmission atmosphérique, $S(\lambda)$ la transmission par l'ouverture du télescope, et $I(\lambda)$ la réponse de l'appareil. (A sourcer, faut que je note la référence de l'article)\\
+De plus, on peut définir nos fits de polynomes pour le spectre observé et le spectre de Vizier comme :
+\begin{align}
+P_{\text{obs}}(\lambda) = f_{\text{obs}}(\lambda)e_i^{\text{obs}}(\lambda) \qquad \text{et} \qquad P_{\text{viz}}(\lambda) = f_{\text{viz}}(\lambda)e_i^{\text{viz}}(\lambda)
+\end{align}
+où les fonctions $f_i(\lambda)$ sont simplement le ratio entre le polynome, et le spectre d'origine.\\
+La fonction de transfert calibrée à partir de $\epsilon\text{-cas}$ est alors définie comme :
+\begin{align}
+T(\lambda) = \frac{P_{\text{viz}}(\lambda)}{P_{\text{obs}}(\lambda)} = \frac{f_{\text{viz}}(\lambda)e_\epsilon^{\text{viz}}(\lambda)}{f_{\text{obs}}(\lambda)e_\epsilon^{\text{obs}}(\lambda)}
+\end{align}
+On a considéré ici que le spectre obtenu par Vizier était excellent, en d'autres termes, on utilise l'approximation :
+\begin{align}
+e_\epsilon^{\text{viz}}(\lambda) \approx F_\epsilon^V
+\end{align}
+Ainsi on peut réecrire la fonction de transfert :
+\begin{align}
+T(\lambda) = \frac{f_{\text{viz}}(\lambda)}{f_{\text{obs}}(\lambda)}\frac{F_\epsilon^V(\lambda)}{F_\epsilon^{\text{obs}}(\lambda)A_\epsilon(\lambda)S_\epsilon(\lambda)I_\epsilon(\lambda)}
+\end{align}
+Finalement, le spectre de $\gamma\text{-cas}$ calibré s'obtient ainsi :
+\begin{align}
+e_\gamma^{\text{obs}}(\lambda)\cdot T(\lambda) = \frac{f_{\text{viz}}(\lambda)}{f_{\text{obs}}(\lambda)}\cdot \frac{F_\epsilon^V(\lambda)F_\gamma^{\text{obs}}(\lambda)}{F_\epsilon^{\text{obs}}(\lambda)}\cdot \frac{A_\gamma(\lambda)}{A_\epsilon(\lambda)}\cdot \frac{S_\gamma(\lambda)}{S_\epsilon(\lambda)}\cdot \frac{I_\gamma(\lambda)}{I_\epsilon(\lambda)}
+\end{align}
+\textit{Blablabla, c'est ce qu'on a tracé du coup, le 'but final' mais on a un décalage}
+Regardons maintenant le rapport entre notre spectre calibré, que l'on notera par facilité $F_{\gamma,\text{cal}}(\lambda)$ et le spectre de Vizier, afin de quantifier l'écart observé entre les deux spectres.
+\begin{align}
+\frac{F_{\gamma,\text{cal}}(\lambda)}{F_\gamma^V(\lambda)} = \underbrace{\frac{f_{\text{viz}}(\lambda)}{f_{\text{obs}}(\lambda)}}_{(1)}\cdot \underbrace{\frac{F_\epsilon^V(\lambda)F_\gamma^{\text{obs}}(\lambda)}{F_\gamma^V(\lambda)F_\epsilon^{\text{obs}}(\lambda)}}_{(2)}\cdot \underbrace{\frac{A_\gamma(\lambda)}{A_\epsilon(\lambda)}}_{(3)}\cdot \underbrace{\frac{S_\gamma(\lambda)}{S_\epsilon(\lambda)}}_{(4)}\cdot \underbrace{\frac{I_\gamma(\lambda)}{I_\epsilon(\lambda)}}_{(5)}
+\end{align}
+On constate que l'on peut regrouper le résultat en trois termes.
+\begin{enumerate}[label=(\arabic*)]
+    \item Un terme lié au fit polynomial de nos deux spectres.
+    \item Un terme lié à la variation intrinsèque des deux étoiles, entre les observations de Vizier, et celles de la FdS.
+    \item Un terme lié à la variation des conditions atmosphérique entre l'observation de $\gamma\text{-cas}$ et $\epsilon\text{-cas}$ par la FdS.
+    \item Un terme lié à la variation des effets optiques, dues à la taille finie de l'ouverture du télescope, entre l'observation de $\gamma\text{-cas}$ et $\epsilon\text{-cas}$ par la FdS.
+    \item Un terme lié à la variation de la réponse de l'appareil entre l'observation de $\gamma\text{-cas}$ et $\epsilon\text{-cas}$ par la FdS. A priori, ce terme peut être négligé, les deux observations ayant eue lieu à 10 minutes d'intervalles.
+\end{enumerate}
+On peut quantifier cet écart en magnitude à différents points de notre courbe avec :
+\begin{align}
+\delta_m = -2.5\log_{10}\left(\frac{F_{\gamma ,\text{cal}}}{F_\gamma^V}\right)
+\end{align}
+On en tire immédiatement les valeurs de références:
+\begin{align}
+\delta_m(4200\AA) = +0.716\pm 0.021 \,\text{mag} , \qquad \delta_m(5000\AA) = +0.542\pm 0.012 \,\text{mag} ,\nonumber\\ 
+\delta_m(6000\AA) = +0.305\pm 0.016 \,\text{mag}, \qquad \delta_m(7000\AA) = +0.203\pm 0.037 \,\text{mag},\nonumber 
+\end{align}
+Cela confirme la tendance visuelle de notre décalage qui semble être fonction de la longueur d'onde.\\
+
+Commencons par le terme lié au fit polynomial. L'impact de celui-ci est représenté par l'incertitude liée à la matrice de covariance de nos deux fits, ainsi que l'incertitude liée à la variation des paramètre. Or, la valeur médianne de cette incertitude est de l'ordre de $\sigma_{P_\text{med}} \approx 2\%$, et la valeur maximale (aux bords) plafonne autour de $\sigma_{P_\text{max}} \approx 31\%$. En terme de magnitude, cela nous donne comme valeur médianne au premier ordre en petite variation:
+\begin{align}
+\delta m_{P,\text{med}} \approx 0.022 \,\text{mag}
+\end{align}
+A priori, ce terme ne peut donc pas expliquer les différences observées. De plus, on peut tracer le double ratio (Figure Y) :
+\begin{align}
+r = \frac{e_\gamma(\lambda)F_\epsilon^V(\lambda)}{e_\epsilon(\lambda)F_\gamma^V(\lambda)}
+\end{align}
+Ce ratio ne dépend pas des polynômes, pourtant on observe la même tendance en pente. Cela renforce donc l'idée que si ce terme provoque une incertitude non négligeable aux bords de notre spectre, il reste négligeable devant l'écart observé avec les données Vizier.\\
+
+Le terme de variation intrinsèque peut se décomposer en la variation intrinsèque de $\gamma\textit{-cas}$ et celle de $\epsilon\textit{-cas}$ :
+\begin{align}
+\delta m_\text{var}(\lambda) = + 2.5\log_{10}\left(\frac{F_\epsilon^\text{obs}(\lambda)}{F_\epsilon^V(\lambda)}\right) - 2.5\log_{10}\left(\frac{F_\gamma^{\text{obs}}(\lambda)}{F_\gamma^V(\lambda)}\right)
+\end{align}
+Or $\epsilon\textit{-cas}$ est une étoile standard, réputée stable, donc le premier terme peut être négligé. $\gamma\textit{-cas}$ en revanche, est une étoile \textit{Be classique}, connue pour sa variabilité. On observe sur celle-ci un cycle de 55-93 jours, d'amplitude $\delta_{\text{mag}} \approx 0.03 \,\text{mag}$, ainsi que trois autres cycles (respectivement de quelques heures, d'environ 200 jours et de plusieurs années) (Robinson, Smith et Henry 2002, astro-ph/0205278 et Smith, Henry et Vishniac 2012, arXiv:1209.4394). Ce premier cycle est le cycle à l'amplitude la plus importante, on constate donc à nouveau que ces variations sont encore bien trop inférieures à celles observées entre nos deux courbes. On note par ailleurs que ces observations ont montrés que la variation dans la bande B, et la variation dans la bande V sont reliées par :
+\begin{align}
+r = \frac{\Delta B}{\Delta V} \approx 0.76 \pm 0.08 < 1
+\end{align}
+Autrement dit, $\gamma\text{-cas}$ varie toujours d'avantage dans le vert/rouge que dans le bleu. Or la tendance de notre décalage est contraire à ces résultats. Ce n'est donc pas non plus la variabilité de $\gamma\text{-cas}$ qui est à l'origine de celui-ci.\\
+
+Le terme suivant représente la variation des conditions atmosphériques entre les deux observations successives par la FdS de $\gamma\textit{-cas}$ et $\epsilon\textit{-cas}$. Pour quantifier l'effet de l'atmosphère, on peut lister les principaux effets qui pourraient provoquer une telle variation.\ 
+Même dans le cadre de conditions météorologiques statiques, les étoiles ayant été observées à quelques minutes l'une de l'autre, et n'étant pas à l'exacte même position dans le ciel, l'airmass de chacune des observations n'était pas identique. On peut en tracant l'évolution de l'airmass au cours de la nuit d'observation (Figure Z), retrouver l'airmass associée à chacun des deux spectres. Avec un temps d'exposition $\Delta t = 30\,\text{s}$, on prend comme temps référence pour le calcul de l'airmass le temps médian :
+\begin{align}
+t_\text{obs} = t_i + \frac{t_f - t_i}{2}
+\end{align}
+Ainsi l'airmass se calcule simplement, dans l'approximation d'une atmosphère plan-parallèle, comme :
+\begin{align}
+X = \frac{1}{\cos{z}}
+\end{align}
+où $z$ est l'angle zénital à $t_\text{obs}$, tel qu'avec $\phi$ la latitude du site, $\delta$ la déclinaison de l'étoile et $H$ son angle horaire on a :
+\begin{align}
+\cos{z} = \sin{phi}\sin{\delta} + \cos{\phi}\cos{\delta}\cos{H}
+\end{align}
+En l'absence d'émission, on peut également écrire l'extinction atmosphérique via la loi de Beer-Lambert :
+\begin{align}
+    F_\lambda(s) = F_\lambda(0)e^{-\tau_\lambda(s)}
+\end{align}
+avec $\tau_\lambda(s) = \int \alpha_\lambda ds$ l'épaisseur optique, et $\alpha_\lambda$ le coefficient d'absorption, dépendant entre autre de la composition de l'atmosphère. On le prendra ici constant en première approximation. $F_\lambda(s)$ est le flux reçu au sol, et $F_\lambda(0)$ est le flux hors atmosphère. On peut alors par pur argument géométrique faire apparaitre l'airmass calculée précedemment :
+\begin{align}
+    ds = \frac{dh}{\cos{z}} = Xdh
+\end{align}
+D'où:
+\begin{align}
+    \tau_\lambda(s) = X\int_0^{H_\text{atm}}\alpha_\lambda(h)dh = X\tau_{\lambda,0} 
+\end{align}
+$\tau_{\lambda,0}$ est l'épaisseur optique au zénith.
+On peut alors réecrire l'extinction atmosphérique en magnitude comme (C. Sterken and J. Manfroid (1992), Astronomical Photometry: A Guide) :
+
+\end{document}
