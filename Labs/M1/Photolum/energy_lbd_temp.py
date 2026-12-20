@@ -23,7 +23,7 @@ conf_InGaAs_8nm = (19.8 + 5.01) * 1e-3
 conf_SR_8ML = (0.293 + 0.065) #?
 
 # CALCULS EN FONCTION DE LA TEMPÉRATURE
-T = np.linspace(77, 300, 224)
+T = np.linspace(4, 300, 224)
 
 # Loi de Varshni pour les deux matériaux
 varshni_shift = (alpha * T**2) / (T + beta)

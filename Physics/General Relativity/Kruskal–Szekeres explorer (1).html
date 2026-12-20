@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kruskal–Szekeres explorer</title>
+<meta name="claude:search" content="Interactive explorer of the maximally extended Schwarzschild spacetime: a Kruskal–Szekeres diagram with black hole, white hole and two exteriors, plus a fisheye sky view for a hovering observer (shadow, lensing, where each ray ends), plus a rotatable 3D embedding of the Einstein–Rosen bridge at the chosen Kruskal time, and free-fall geodesics you can launch from any point.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef1f5;--card:#fff;--fg:#14202e;--mute:#5b6878;--grid:#14202e24;--blue:#1d6fd6;--orange:#d2691e;--gold:#a87400;--sing:#c0392b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1118;--card:#111b27;--fg:#e4ebf3;--mute:#93a1b3;--grid:#e4ebf32e;--blue:#5aa2ff;--orange:#f0974a;--gold:#f2c14e;--sing:#ff6b5b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1118;--card:#111b27;--fg:#e4ebf3;--mute:#93a1b3;--grid:#e4ebf32e;--blue:#5aa2ff;--orange:#f0974a;--gold:#f2c14e;--sing:#ff6b5b;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Georgia,"Times New Roman",serif}
+.wrap{max-width:1100px;margin:auto;padding:14px}
+h1{font-size:22px;margin:2px 0 2px;font-weight:600}
+.sub{color:var(--mute);margin:0 0 12px;max-width:70ch}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.p{background:var(--card);border:1px solid var(--grid);border-radius:8px;padding:10px}
+.p h2{font-size:15px;margin:0 0 6px;font-weight:600}
+canvas{width:100%;aspect-ratio:1;display:block;touch-action:none;cursor:crosshair}
+#e{cursor:grab}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:12px 0}
+.ctl label{display:flex;align-items:center;gap:8px;font-family:system-ui,sans-serif;font-size:13px}
+input[type=range]{width:190px}
+button{font:13px system-ui,sans-serif;background:var(--card);color:var(--fg);border:1px solid var(--grid);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--blue);outline:none}
+.note{color:var(--mute);font-size:13.5px;max-width:90ch}
+.note b{color:var(--fg)}
+</style></head><body><div class="wrap">
+<h1>The full Schwarzschild spacetime, Kruskal–Szekeres style</h1>
+<p class="sub">Black hole, white hole and a second universe in one diagram. Units: 2M = 1. Light travels at 45° in the left panel, and the right panel shows what space looks like at the chosen Kruskal time.</p>
+<div class="grid">
+<div class="p"><h2>Kruskal diagram <small style="color:var(--mute);font-weight:400">(click or drag to launch an observer)</small></h2><canvas id="k"></canvas></div>
+<div class="p"><h2>Space at that moment <small style="color:var(--mute);font-weight:400">(drag to rotate)</small></h2><canvas id="e"></canvas></div>
+</div>
+<div class="ctl">
+<label><select id="md"><option value="0">Kruskal time T</option><option value="1">Schwarzschild time t</option></select> <input type="range" id="ts" min="-1.6" max="1.6" step="0.01" value="0"><output id="tv">0.00</output></label>
+<button id="pl">Play</button>
+<label>Launch speed <input type="range" id="v" min="-0.99" max="0.99" step="0.01" value="0"><output id="vv">0.00</output></label>
+</div>
+<p class="note" id="rd"></p>
+<p class="note" id="rc"></p>
+<div class="ctl">
+<button id="p1">Fall in from our universe</button><button id="p2">Start in the white hole</button><button id="p3">Start in the other universe</button><button id="p4">Rush toward the other universe</button>
+<label><input type="checkbox" id="cr" checked>constant r</label><label><input type="checkbox" id="ct" checked>constant t</label><label><input type="checkbox" id="cl" checked>causal reach</label>
+</div>
+<p class="note"><b>Left:</b> each point is a 2-sphere. Dashed lines are the horizons, red curves the singularities (T<sup>2</sup> − X<sup>2</sup> = 1). Grey hyperbolas are constant r, grey rays constant Schwarzschild t. The gold curve is a radial free-fall path (solid forward in time, dashed backward), integrated from the geodesic equation. The coloured line is the slice shown on the right; where it runs inside the white hole (purple) or black hole (dark) it is thickened.<br>
+<b>Right:</b> the equatorial plane of that slice, embedded in flat 3D. Blue is the exterior on the right of the diagram, orange the one on the left. At T = 0 the bridge is widest; it pinches off at T = ±1 and the two universes separate. For |T| > 1 the part of the slice near the singularity is too sharply curved to embed in flat 3D, so it is left out. The gold dot is the observer where their path crosses the slice.</p>
+<h1 style="margin-top:22px;font-size:19px">What does a hovering observer actually see?</h1>
+<p class="sub">A static observer at radius r looks at the whole sky. Every pixel is a light ray traced backwards along the observer's past light cone.</p>
+<div class="grid">
+<div class="p"><h2>Sky of a hovering observer <small style="color:var(--mute);font-weight:400">(whole sky; centre = looking straight at the hole)</small></h2><canvas id="s"></canvas></div>
+<div class="p"><h2>Reading the sky</h2>
+<div class="ctl" style="margin-top:0"><label>Hover radius r <input type="range" id="or" min="1.55" max="20" step="0.01" value="1.8"><output id="ov">1.80</output> R<sub>S</sub></label><label><input type="checkbox" id="os" checked>show past cone on diagram</label></div>
+<p class="note" id="oi"></p>
+<p class="note" id="oh" style="min-height:5.5em"><b>Move the pointer over the sky</b> to see where that ray comes from.</p>
+<p class="note"><b>The dark disc is not a picture of the black hole.</b> It is the set of directions whose backward ray never reaches the distant sky. In the diagram on the left, that ray runs down-left along the observer's past cone, crosses the lower horizon and ends in the white-hole region (purple). In a real collapsed star it would end on the star's surface instead, redshifted to black. The black-hole region itself lies in the observer's future, so it can never send light. Around the shadow, the sky is stretched; just outside the edge the whole sky reappears squeezed into thin rings (light that went once or more around the hole). Grid lines are fixed directions on the true sky. The diagram only reaches r ≈ 1.9 R<sub>S</sub>, so for larger r the cone is drawn at 1.85 R<sub>S</sub> (same picture, just closer). Below the photon sphere (1.5 R<sub>S</sub>) a static observer needs a different treatment, so the slider stops there.</p>
+</div></div>
+</div>
+</div>
+<script>
+const $=i=>document.getElementById(i),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const R=3.2,g=r=>(r-1)*Math.exp(r);
+function rOf(y){if(y<=-1)return 0;let a=0,b=30;for(let i=0;i<50;i++){const m=(a+b)/2;g(m)<y?a=m:b=m}return(a+b)/2}
+const S={ts:0,x0:1.4,t0:-.2,v:0,md:0,yaw:.6,pitch:.35,cr:1,ct:1,cl:1};let GF=[],GB=[],P=[],dpr=1,C={};
+function acc(X,T,uX,uT){const r=Math.max(rOf(X*X-T*T),1e-3),q=1/(r*Math.exp(r)),wp=-.5*(1+1/r),wX=wp*2*X*q,wT=-wp*2*T*q,n=uX*uX-uT*uT,s=uT*wT+uX*wX;return[-2*uX*s+n*wX,-2*uT*s-n*wT]}
+const f4=s=>{const a=acc(...s);return[s[2],s[3],a[0],a[1]]},ad=(s,d,k)=>s.map((v,i)=>v+d[i]*k);
+function rk(s,h){const a=f4(s),b=f4(ad(s,a,h/2)),c=f4(ad(s,b,h/2)),d=f4(ad(s,c,h));return s.map((v,i)=>v+h/6*(a[i]+2*b[i]+2*c[i]+d[i]))}
+function geo(){GF=[];GB=[];const{x0,t0,v}=S,r=rOf(x0*x0-t0*t0);if(r<.05)return;
+const F=Math.sqrt(4*Math.exp(-r)/r),uT=1/(F*Math.sqrt(1-v*v)),s0=[x0,t0,v*uT,uT];
+const run=d=>{let s=s0,o=[];for(let i=0;i<3000;i++){s=rk(s,d*.01);if(Math.abs(s[0])>R||Math.abs(s[1])>R||rOf(s[0]*s[0]-s[1]*s[1])<.02)break;o.push([s[0],s[1]])}return o};GF=run(1);GB=run(-1)}
+function build(){const T0=tt(),a=Math.abs(T0),rs=a>1?2*Math.log(a):0,Xs=a>1?a*Math.sqrt(rs):0,N=110,um=Math.sqrt(7-Xs);P=[];let z=0,pf=null;
+for(let i=0;i<=N;i++){const u=um*i/N,X=Xs+u*u,r=Math.max(rOf(X*X-T0*T0),1e-3),f=Math.sqrt(Math.max(0,4*Math.exp(-r)/r-4*X*X/(r*r*Math.exp(2*r)))),fu=f*2*u;if(pf!==null)z+=(pf+fu)/2*(um/N);pf=fu;P.push([X,r,z])}}
+const regOf=()=>S.x0>Math.abs(S.t0)?1:S.x0<-Math.abs(S.t0)?3:S.t0>0?2:4;
+function rc(){const k=regOf();return k===1||k===3?'Gold: everything this observer can ever reach (future) and everything that could have reached them (grey, past). The other universe, in red, lies completely outside the cone. Its horizon runs parallel to the light rays heading toward it, so crossing would need faster than light. The bridge is a spacelike line, and it pinches off at the singularity (T = ±1) before any signal could cross it. Every path toward it ends on the singularity. The dotted curve is a hovering observer at this distance for all time (t from −∞ to +∞). It never crosses a horizon, its future cone reaches into the black-hole region, and its past cone reaches into the white-hole region.':k===2?'Inside the black hole every future path ends on the singularity, and neither universe can be reached again.':'From the white hole you can reach everything: both universes and the black hole. Nothing from outside can reach you.'}
+const tt=()=>S.md?0:S.ts,kk=()=>Math.tanh(S.ts*1.25);
+function cross(){const p=[...GB].reverse().concat([[S.x0,S.t0]],GF),f=q=>S.md?q[1]-kk()*q[0]:q[1]-S.ts;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],da=f(a),db=f(b);if(da*db<=0&&da!==db){const u=da/(da-db);return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]}}return null}
+function rd(){const T=S.ts,a=Math.abs(T);if(S.md)return'Schwarzschild time t is the clock of someone hovering at a fixed distance outside the hole; they move up along a constant-r curve (the thick one). Slices of constant t are the spokes through the bifurcation sphere. Sliding along the constant-r curves is a symmetry, so every spoke gives the same shape: the exterior is static and nothing evolves. t only works in I and III, because it runs to infinity at the horizon, and inside the horizon it is no longer a time at all.';if(a<.02)return'T = 0: the slice runs through the bifurcation sphere, the narrowest part of the bridge, where the white-hole and black-hole regions meet. It lies in neither interior.';return(T<0?'T < 0: the throat of the slice lies inside the white hole (IV, purple segment)':'T > 0: the throat of the slice lies inside the black hole (II, dark segment)')+(a<1?', and the bridge is '+(T<0?'still opening':'closing')+' while still connecting the two universes.':'. The slice now ends on the singularity, so the two universes are disconnected.')}
+function drawK(){const c=$('k'),x=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,sc=w/(2*R),px=X=>w/2+X*sc,py=T=>h/2-T*sc,L=(a,b,c2,d)=>{x.beginPath();x.moveTo(px(a),py(b));x.lineTo(px(c2),py(d));x.stroke()};
+x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.fillStyle=C.sing+'33';x.fillRect(0,0,w,h);
+const sg=s=>{x.beginPath();for(let X=-R;X<=R+.01;X+=.05)x[X<=-R?'moveTo':'lineTo'](px(X),py(s*Math.sqrt(1+X*X)))};
+const reg=()=>{sg(1);for(let X=R;X>=-R-.01;X-=.05)x.lineTo(px(X),py(-Math.sqrt(1+X*X)));x.closePath()};
+reg();x.fillStyle=C.card;x.fill();x.save();reg();x.clip();x.lineWidth=1;x.strokeStyle=C.grid;
+if(S.cr)for(const rv of[.3,.6,1.5,2,2.5,3])for(const s of[-1,1]){x.lineWidth=S.md&&rv===2?2.5:1;x.strokeStyle=S.md&&rv===2?C.fg:C.grid;x.beginPath();let on=0;for(let T=-R;T<=R;T+=.04){const q=T*T+g(rv);if(q<0){on=0;continue}x[on?'lineTo':'moveTo'](px(s*Math.sqrt(q)),py(T));on=1}x.stroke()}
+if(S.ct)for(const k of[.25,.5,.75,-.25,-.5,-.75]){L(-R,-k*R,R,k*R);L(-k*R,-R,k*R,R)}
+x.setLineDash([6,4]);x.strokeStyle=C.fg;x.lineWidth=1.2;L(-R,-R,R,R);L(-R,R,R,-R);x.setLineDash([]);
+x.lineWidth=3;if(S.md){const k=kk();x.strokeStyle=C.orange;L(-R,-k*R,0,0);x.strokeStyle=C.blue;L(0,0,R,k*R)}else{const a=Math.abs(S.ts),x1=a>1?Math.sqrt(a*a-1):0;x.strokeStyle=C.orange;L(-R,S.ts,-a,S.ts);x.strokeStyle=C.blue;L(a,S.ts,R,S.ts);x.strokeStyle=S.ts>0?C.fg:'#9b59b6';x.lineWidth=5;L(-a,S.ts,-x1,S.ts);L(x1,S.ts,a,S.ts)}
+x.strokeStyle=C.gold;x.lineWidth=2.2;const tr=(p,d)=>{x.setLineDash(d);x.beginPath();x.moveTo(px(S.x0),py(S.t0));p.forEach(q=>x.lineTo(px(q[0]),py(q[1])));x.stroke()};tr(GF,[]);tr(GB,[5,4]);x.setLineDash([]);
+if(S.cl){const L2=9,q=s2=>{x.beginPath();x.moveTo(px(S.x0),py(S.t0));x.lineTo(px(S.x0+L2),py(S.t0+s2*L2));x.lineTo(px(S.x0-L2),py(S.t0+s2*L2));x.closePath();x.fill()},rg0=regOf();
+if(rg0===1||rg0===3){const s0=rg0===1?-1:1;x.fillStyle=C.sing+'1c';x.beginPath();x.moveTo(px(0),py(0));x.lineTo(px(s0*R),py(R));x.lineTo(px(s0*R),py(-R));x.closePath();x.fill()}
+x.fillStyle=C.gold+'30';q(1);x.fillStyle=C.mute+'22';q(-1);x.strokeStyle=C.gold;x.lineWidth=1;L(S.x0-L2,S.t0-L2,S.x0+L2,S.t0+L2);L(S.x0-L2,S.t0+L2,S.x0+L2,S.t0-L2);if(rg0===1||rg0===3){const r0=rOf(S.x0*S.x0-S.t0*S.t0),s1=rg0===1?1:-1;x.setLineDash([2,4]);x.strokeStyle=C.fg;x.lineWidth=2.2;x.beginPath();for(let T=-R;T<=R;T+=.04){x[T<=-R?'moveTo':'lineTo'](px(s1*Math.sqrt(T*T+g(r0))),py(T))}x.stroke();x.setLineDash([])}}
+x.fillStyle=C.gold;x.beginPath();x.arc(px(S.x0),py(S.t0),4,0,7);x.fill();x.restore();x.fillStyle=C.fg;x.beginPath();x.arc(px(0),py(0),3.5,0,7);x.fill();
+x.strokeStyle=C.sing;x.lineWidth=2.4;sg(1);x.stroke();sg(-1);x.stroke();
+x.fillStyle=C.mute;x.font='12px system-ui,sans-serif';x.textAlign='center';
+[['pinch-off',0,1.2],['pinch-off',0,-1.3],['bifurcation sphere',.8,-.17],['I  exterior',1.95,0],['II  black hole',0,.62],['III  other universe',-1.95,0],['IV  white hole',0,-.62]].forEach(l=>x.fillText(l[0],px(l[1]),py(l[2])));const rg=regOf();if(S.cl&&(rg===1||rg===3))x.fillText('out of reach (spacelike)',px(rg===1?-1.95:1.95),py(0)+16);
+x.textAlign='left';x.fillText('T',px(0)+6,16);x.textAlign='right';x.fillText('X',w-6,py(0)-6);drawObs(x,px,py)}
+function draw3(){const c=$('e'),x=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,s=Math.min(w,h)/8.2,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),cp=Math.cos(S.pitch),sp=Math.sin(S.pitch);
+const pr=(r,ph,z)=>{const a=r*Math.cos(ph),d=r*Math.sin(ph),a2=a*cy+d*sy,d2=-a*sy+d*cy,b2=z*cp-d2*sp,d3=z*sp+d2*cp,f=1/(1+d3*.04);return[w/2+a2*s*f,h/2-b2*s*f]};
+x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.lineWidth=1;
+const iw=S.md?0:Math.max(0,P.findIndex(p=>p[0]>=Math.abs(S.ts))),ic=S.ts>0?C.fg:'#9b59b6';for(const sg of[1,-1]){const sc2=sg>0?C.blue:C.orange;x.globalAlpha=.6;
+for(let i=0;i<P.length;i+=5){x.strokeStyle=i<iw?ic:sc2;x.beginPath();for(let k=0;k<=48;k++){const q=pr(P[i][1],k*Math.PI/24,sg*P[i][2]);x[k?'lineTo':'moveTo'](q[0],q[1])}x.stroke()}
+for(let m=0;m<24;m++)for(const[a,b,c2]of[[0,iw,ic],[iw,P.length-1,sc2]]){if(b<=a)continue;x.strokeStyle=c2;x.beginPath();for(let i=a;i<=b;i++){const p=P[i],q=pr(p[1],m*Math.PI/12,sg*p[2]);x[i>a?'lineTo':'moveTo'](q[0],q[1])}x.stroke()}}
+x.globalAlpha=1;x.strokeStyle=C.fg;x.lineWidth=2;x.beginPath();for(let k=0;k<=48;k++){const q=pr(P[0][1],k*Math.PI/24,0);x[k?'lineTo':'moveTo'](q[0],q[1])}x.stroke();
+if(iw>0){x.fillStyle=ic;x.globalAlpha=.16;for(const sg of[1,-1])for(let i=0;i<iw;i++)for(let m=0;m<24;m++){const a1=m*Math.PI/12,a2=a1+Math.PI/12,A=pr(P[i][1],a1,sg*P[i][2]),B=pr(P[i][1],a2,sg*P[i][2]),E=pr(P[i+1][1],a2,sg*P[i+1][2]),D=pr(P[i+1][1],a1,sg*P[i+1][2]);x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.lineTo(E[0],E[1]);x.lineTo(D[0],D[1]);x.closePath();x.fill()}
+x.globalAlpha=1;x.setLineDash([6,4]);x.strokeStyle=C.fg;x.lineWidth=2.5;for(const sg of[1,-1]){x.beginPath();for(let k=0;k<=48;k++){const q=pr(1,k*Math.PI/24,sg*P[iw][2]);x[k?'lineTo':'moveTo'](q[0],q[1])}x.stroke()}x.setLineDash([])}
+x.textAlign='left';x.fillStyle=C.fg;x.font='12px system-ui,sans-serif';x.fillText(iw>0?'Dashed rings: the two horizons':(S.md?'Throat: the bifurcation sphere':'T = 0: the throat is the bifurcation sphere, where the horizons meet'),8,18);if(iw>0){x.fillStyle=S.ts>0?C.fg:'#9b59b6';x.fillText('Shaded between them: '+(S.ts>0?'black-hole interior':'white-hole interior'),8,34)}
+const cp2=cross();if(cp2!==null){const T1=tt(),cx=Math.sign(cp2[0])*Math.sqrt(Math.max(0,cp2[0]*cp2[0]-cp2[1]*cp2[1]+T1*T1)),X=Math.abs(cx);if(X>=P[0][0]&&X<=7){const r=rOf(cx*cx-T1*T1);let i=1;while(i<P.length-1&&P[i][0]<X)i++;const a=P[i-1],b=P[i],t=(X-a[0])/(b[0]-a[0]||1),z=a[2]+(b[2]-a[2])*t,q=pr(r,0,Math.sign(cx)*z);x.fillStyle=C.gold;x.beginPath();x.arc(q[0],q[1],6,0,7);x.fill();x.strokeStyle=C.card;x.lineWidth=2;x.stroke()}}}
+function all(){C={bg:css('--bg'),card:css('--card'),fg:css('--fg'),mute:css('--mute'),grid:css('--grid'),blue:css('--blue'),orange:css('--orange'),gold:css('--gold'),sing:css('--sing')};
+$('tv').value=(S.md?S.ts*2.5:S.ts).toFixed(2);$('rd').textContent=rd();$('rc').textContent=S.cl?rc():'';$('vv').value=S.v.toFixed(2);build();drawK();draw3()}
+function size(){dpr=window.devicePixelRatio||1;for(const i of['k','e','s']){const c=$(i);c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr}all();drawSky()}
+const kc=$('k');kc.onpointerdown=kc.onpointermove=e=>{if(e.type==='pointermove'&&!e.buttons)return;const b=kc.getBoundingClientRect(),X=((e.clientX-b.left)/b.width*2-1)*R,T=(1-(e.clientY-b.top)/b.height*2)*R;if(Math.abs(T)<Math.sqrt(1+X*X)-.04){S.x0=X;S.t0=T;geo();all()}};
+$('e').onpointermove=e=>{if(e.buttons){S.yaw+=e.movementX*.01;S.pitch=Math.max(-1.4,Math.min(1.4,S.pitch+e.movementY*.01));draw3()}};
+$('ts').oninput=e=>{S.ts=+e.target.value;all()};
+$('md').onchange=e=>{S.md=+e.target.value;all()};
+$('v').oninput=e=>{S.v=+e.target.value;geo();all()};
+for(const k of['cr','ct','cl'])$(k).onchange=e=>{S[k]=e.target.checked?1:0;all()};
+const pre=(x,t,v)=>()=>{S.x0=x;S.t0=t;S.v=v;$('v').value=v;geo();all()};
+$('p1').onclick=pre(1.5,-.2,0);$('p2').onclick=pre(.15,-.7,.25);$('p3').onclick=pre(-1.5,-.2,.35);$('p4').onclick=pre(1.2,-.9,-.99);
+let pl=0,dir=1;$('pl').onclick=()=>{pl=!pl;$('pl').textContent=pl?'Pause':'Play';if(pl)tick()};
+function tick(){if(!pl)return;S.ts+=.012*dir;if(Math.abs(S.ts)>1.6){dir=-dir;S.ts=Math.sign(S.ts)*1.6}$('ts').value=S.ts;all();requestAnimationFrame(tick)}
+
+const OB={r:1.8,show:1,hv:null};let AL=[],PH=[],alc=0,TEX=null;const skyCv=document.createElement('canvas'),deg=a=>(a*180/Math.PI).toFixed(1)+'°';
+function mkTex(){const W=1024,H=512,d=new Uint8ClampedArray(W*H*4);let sd=12345;const rnd=()=>(sd=(Math.imul(sd,1664525)+1013904223)>>>0)/4294967296;
+for(let i=0;i<W*H;i++){d[i*4]=5;d[i*4+1]=8;d[i*4+2]=14;d[i*4+3]=255}
+for(let k=0;k<1500;k++){const la=Math.acos(1-2*rnd()),lo=rnd()*2*Math.PI,b=90+rnd()*165,tn=rnd();if(Math.sin(la)<.2)continue;const x0=Math.floor(lo/(2*Math.PI)*W),y0=Math.floor(la/Math.PI*H);
+for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const i=((Math.min(H-1,y0+dy))*W+(x0+dx)%W)*4;d[i]=b*(tn>.7?1:.85);d[i+1]=b*.9;d[i+2]=b*(tn<.3?1:.8)}}TEX=d}
+function buildTab(){const r=OB.r,u0=1/r,sc=Math.sqrt(1-u0),bc=3*Math.sqrt(3)/2;alc=Math.asin(Math.min(1,bc*u0*sc));AL=[];PH=[];const N=500,M=200;
+for(let i=1;i<=N;i++){const t=i/N,a=alc+(Math.PI-alc)*t*t,b=Math.sin(a)/(u0*sc),ib=1/(b*b);let ut=u0;if(a<Math.PI/2){let lo=0,hi=2/3;for(let k=0;k<40;k++){const m=(lo+hi)/2;m*m*(1-m)<ib?lo=m:hi=m}ut=(lo+hi)/2}
+const s0=Math.sqrt(Math.max(0,1-u0/ut)),h=q=>{const u=ut*(1-q*q),F=ib-u*u*(1-u);return 2*ut*q/Math.sqrt(Math.max(F,1e-12))},I=(p,q)=>{let sm=0;const dx=(q-p)/M;for(let k=0;k<M;k++)sm+=h(p+(k+.5)*dx);return sm*dx};
+PH.push(a<Math.PI/2?I(0,s0)+I(0,1):I(0,1));AL.push(a)}}
+function phiOf(a){if(a<=AL[0])return PH[0];let lo=0,hi=AL.length-1;while(hi-lo>1){const m=(lo+hi)>>1;AL[m]<a?lo=m:hi=m}return PH[lo]+(PH[hi]-PH[lo])*(a-AL[lo])/(AL[hi]-AL[lo])}
+function renderSky(){buildTab();const N=300,W=1024,H=512,P2=Math.PI*2;skyCv.width=skyCv.height=N;const cx=skyCv.getContext('2d'),im=cx.createImageData(N,N),d=im.data;
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/N*2-1,y=(j+.5)/N*2-1,rho=Math.hypot(x,y),o=(j*N+i)*4;if(rho>1)continue;d[o+3]=255;const a=rho*Math.PI;if(a<alc)continue;
+let ph=phiOf(a)%P2,be=Math.atan2(y,x);if(ph>Math.PI){ph=P2-ph;be+=Math.PI}
+const u=((be/P2)%1+1)%1,t=(Math.min(H-1,Math.floor(ph/Math.PI*H))*W+Math.min(W-1,Math.floor(u*W)))*4,pd=ph*180/Math.PI,bd=((be*180/Math.PI)%30+30)%30,gl=Math.abs(((pd+7.5)%15)-7.5)<.7||(pd>6&&pd<174&&Math.min(bd,30-bd)<.7);
+d[o]=TEX[t]+(gl?20:0);d[o+1]=TEX[t+1]+(gl?45:0);d[o+2]=TEX[t+2]+(gl?75:0)}
+cx.putImageData(im,0,0)}
+function drawSky(){const c=$('s'),x=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,rad=Math.min(w,h)/2-4,cx=w/2,cy=h/2;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.imageSmoothingEnabled=true;x.drawImage(skyCv,cx-rad,cy-rad,2*rad,2*rad);
+x.lineWidth=1;x.strokeStyle='#ffffff55';x.beginPath();x.arc(cx,cy,rad,0,7);x.stroke();x.setLineDash([4,4]);x.strokeStyle='#f2c14e';x.beginPath();x.arc(cx,cy,rad*alc/Math.PI,0,7);x.stroke();x.setLineDash([]);
+x.font='12px system-ui,sans-serif';x.textAlign='center';x.fillStyle='#f2c14e';x.fillText('shadow edge '+deg(alc),cx,cy-rad*alc/Math.PI-6);x.fillStyle='#e4ebf3aa';x.fillText('straight at the hole',cx,cy+4);x.fillText('directly away from the hole (outer rim)',cx,cy+rad-10);
+if(OB.hv){x.strokeStyle='#5aa2ff';x.lineWidth=1.5;x.beginPath();x.arc(cx+OB.hv[0]*rad,cy+OB.hv[1]*rad,6,0,7);x.stroke()}}
+function skyInfo(){const f=(1-Math.cos(alc))/2*100;$('oi').innerHTML='At <b>r = '+OB.r.toFixed(2)+' R<sub>S</sub></b> the shadow has angular radius <b>'+deg(alc)+'</b> and covers about <b>'+f.toFixed(0)+'%</b> of the sky. Photon sphere at 1.5 R<sub>S</sub>; far away the radius tends to 0.'}
+function setR(){OB.r=+$('or').value;$('ov').value=OB.r.toFixed(2);renderSky();skyInfo();drawSky();all()}
+function hover(e){const b=$('s').getBoundingClientRect(),rad=Math.min(b.width,b.height)/2-4,x=(e.clientX-b.left-b.width/2)/rad,y=(e.clientY-b.top-b.height/2)/rad,rho=Math.hypot(x,y);
+if(rho>1){OB.hv=null;drawSky();return}OB.hv=[x,y];const a=rho*Math.PI;let t;
+if(a<alc)t='<b>Inside the shadow (viewing angle '+deg(a)+' from the hole).</b> Traced backwards, this ray never reaches the distant sky. In the eternal solution it crosses the lower horizon into the white hole (purple segment), where nothing is emitting. For a real collapsed star it lands on the star\u2019s surface, redshifted to black.';
+else{const ph=phiOf(a),flat=Math.PI-a,k=Math.floor(ph/Math.PI);t='<b>Viewing angle '+deg(a)+' from the hole.</b> The star seen here really sits '+deg(Math.min(ph%(2*Math.PI),2*Math.PI-ph%(2*Math.PI)))+' away from the direction directly behind you; in flat space it would be '+deg(flat)+'. '+(ph>Math.PI?'This light has gone more than half way round the hole (a higher-order image).':ph>flat+.01?'Light is bent toward the hole, so objects look pushed outward from the shadow.':'')}
+$('oh').innerHTML=t;drawSky()}
+$('s').onpointermove=hover;$('s').onpointerdown=hover;$('s').onpointerleave=()=>{OB.hv=null;drawSky()};
+$('or').oninput=setR;$('os').onchange=e=>{OB.show=e.target.checked?1:0;all()};
+function drawObs(x,px,py){if(!OB.show)return;const rq=Math.min(OB.r,1.85),gr=g(rq),T0=S.md?0:S.ts,X0=Math.sqrt(gr+T0*T0),c=X0-T0,s1=(1+gr)/(2*c),hz=c/2,PU='#9b59b6',so=Math.min(R-X0,T0+R);
+x.save();x.lineWidth=2;x.setLineDash([2,4]);x.strokeStyle=C.blue;x.beginPath();for(let T=-R;T<=R;T+=.04)x[T<=-R?'moveTo':'lineTo'](px(Math.sqrt(T*T+gr)),py(T));x.stroke();x.setLineDash([]);
+x.beginPath();x.moveTo(px(X0+so),py(T0-so));x.lineTo(px(X0),py(T0));x.lineTo(px(hz),py(-hz));x.stroke();
+x.strokeStyle=PU;x.lineWidth=3;x.beginPath();x.moveTo(px(hz),py(-hz));x.lineTo(px(X0-s1),py(T0-s1));x.stroke();
+x.fillStyle=C.blue;x.beginPath();x.arc(px(X0),py(T0),5,0,7);x.fill();x.fillStyle=PU;x.beginPath();x.arc(px(X0-s1),py(T0-s1),4,0,7);x.fill();
+x.font='12px system-ui,sans-serif';x.textAlign='left';x.fillStyle=C.blue;x.fillText('hovering observer'+(OB.r>1.85?' (drawn at r = 1.85)':''),px(X0)-92,py(T0)-10);x.fillStyle=PU;x.fillText('shadow rays end here',px(Math.max(X0-s1,-R+.1))+8,py(T0-s1)+14);x.restore()}
+addEventListener('resize',size);geo();mkTex();renderSky();skyInfo();size();
+</script></body></html>

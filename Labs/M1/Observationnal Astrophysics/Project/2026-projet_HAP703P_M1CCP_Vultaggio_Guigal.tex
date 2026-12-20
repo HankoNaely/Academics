@@ -1,0 +1,403 @@
+\documentclass[a4paper,11pt]{sty/rapportEtudFdS}
+
+\usepackage{lipsum}
+\usepackage{amsmath, amssymb}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+% language settings
+\selectlanguage{french}
+% 
+\hypersetup{%
+	    colorlinks=False, breaklinks,
+	    linkbordercolor=YellowGreen,
+	    urlbordercolor=MidnightBlue,
+            unicode=true,
+            %%% A EDITER %%%
+            pdfauthor={Yann Vultaggio, Enzo Guigal},%
+            pdftitle={HAP703P -- Calibration spectrophotométrique à partir de spectres Alpy de l'observatoire FdS (gamma Cas)},
+            %%%%%%%%%%%%%%%%
+            pdfcreator={\LaTeXe},%
+            pdfkeywords={%
+	      Université de Montpellier,%
+	      Master CCP,%
+	      HAP703P,%
+	      Atelier Astrophysique Observationnelle 1
+	      }}
+% 
+\geometry{%
+          a4paper,
+          vmargin=2.5cm,
+          hmargin=2cm}
+%
+
+%%%%%%%%%%%%%%%%
+% definition master/parcours
+\munaccptrue
+%%% A EDITER %%%
+\title{Calibration spectrophotométrique à partir de spectres Alpy de l'observatoire FdS (gamma Cas)}
+\author{%
+ Yann \textsc{Vultaggio} %
+ \quad Enzo \textsc{Guigal} %
+}
+\date{\today}
+%%%%%%%%%%%%%%%%
+
+\begin{document}
+\maketitle
+
+\section{Contexte et objectifs de l'étude}
+% Section obligatoire
+	\subsection{Contexte astrophysique}
+% Brève description de l'utilité des observations astrophysique en physique stellaire, en particulier la photométrie ou la spectroscopie selon le projet choisi.
+
+Les découvertes en astrophysique se font majoritairement par l'observation. Nos modèles complètent ces observations, mais ce sont nos données qui nous permettent d'utiliser les modèles convenablement. C'est pourquoi nous cherchons à mettre en place des méthodes et techniques pour obtenir des données fidèles aux objets observés. Le spectre d'un objet nous renseigne par exemple sur sa composition, de laquelle nous pouvons extraire d'autres informations, comme l'âge. Mais pour obtenir de meilleures estimations, on doit s'assurer que nos spectres soient représentatifs des objets observé.
+
+	\subsection{Objectifs de l'étude}
+% Brève description des objectifs de l'étude : Calcul de la fonction de transfert à partir d'un spectre de standard spectrophotométrique, calibration du spectre de l'étoile cible, estimation de la fidélité (precision) et de la justesse (accuracy) de la mesure.
+
+Notre projet a pour but de déterminer la fonction de transfert à partir d'un spectre de standard spectrophotométrique. Nous disposons de deux spectres Alpy observés à l'observatoire de la faculté des sciences, pour deux étoiles de la constellation de Cassiopée : Epsilon et Gamma.
+Ces spectres sont en flux d'électrons, l'objectif est d'obtenir leurs fluxs réels : c'est la fonction de transfert. Pour cela, nous avons accès à des spectres d'un catalogue (Vizier) qui sont déjà calibrés. Nous pouvons donc en extraire une fonction de transfert pour Epsilon, puis l'appliquer à Gamma.
+Une fois cette fonction de transfert obtenue et optimisée, nous discuterons les résultats obtenus.
+
+\section{Description des observations}
+% Section obligatoire
+
+	\subsection{Instrumentation}
+% Brève description de l'instrumentation utilisée : télescope, spectrographe, caméra CCD : C8 sans barlow-reducteur, camera : ATIK-460ex libatik, logiciel : AudeLA 2.0.0
+
+	\begin{itemize}
+		\item \textbf{Télescope :} C8, fonctionnant avec une formule optique Schmidt Cassegrain, sans lentille de Barlow, ni réducteur de focale, ce qui signifie qu'il a un rapport focal de f/10, donc une focale d'environ 2000 mm.
+		\item \textbf{Caméra :} Atik-460ex équipée du capteur CCD Sony ICX694 (2750 × 2200 pixels de 4,54 µm).
+		\item \textbf{Logiciel :} AudeLA 2.0.0, permettant le traitement des spectres et de leur données.
+	\end{itemize}
+
+	\subsection{Observations}
+		\subsubsection{Objets astrophysiques}
+\lipsum[7-8]
+% Brève description des observations astronomiques réalisées : pour le ou les objets cibles inclure :
+%  * une carte de champ resserrée produite avec Aladin ou pyastroplan et couvrant un champ de 2°x2° en négatif
+
+\section{Calibration des observations spectrophotométriques}
+% Section optionnelle si pertinente
+% Description des étapes du traitement et discussion de leurs effets.
+Nous choisissons $\epsilon\textit{-cas}$ comme référence pour calculer la fonction de transfert. Premièrement, nous réalisons une approximation polynômiale des deux spectres. Le rapport des deux polynomes obtenus sera notre fonction de transfert. Nous appliquerons ensuite celle-ci à $\gamma\textit{-cas}$, puis discuterons les résultats et éventuelles corrections à appliquer.
+
+	\subsection{Normalisation des spectres de Gamma et Epsilon}
+Nous récupérons les données des spectres observés de chaque étoile ainsi que leurs spectres catalogués, pour les tracer sur python, après normalisation par rapport au temps d'exposition :
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.75\linewidth]{fig/fig1}
+	\centering
+	\includegraphics[width=0.75\linewidth]{fig/fig2}
+	\caption{}
+	\label{}
+\end{figure}
+Les plages de longueur d'onde des spectres (Vizier, et observés) ne sont pas en accord, nous travaillerons donc uniquement sur le domaine commun aux deux. (3225-7575 pour Epsilon (catalogue Vizier) , 3811-7842 pour Epsilon (observé FdS) donc 3811-7575) pour bien obtenir deux flux sur un même domaine de valeurs.
+
+\newpage
+	\subsection{Détermination d'un fit polynomial pour Epsilon}
+Maintenant, il nous faut trouver une fonction polynomiale qui s'alignera avec nos spectres, sans considérer les pics d'asborption et/ou d'émission. Pour les plus évidents, nous les retirons manuellement avant même le premier fit, de sorte qu'il soit déjà suffisamment proche. Puisque nous voulons maintenant approcher cette fonction au maximum, nous définissons une fonction, consistant à fit notre précédent fit jusqu'à ce que la différence entre deux fit consécutifs soit trop faible pour être intéressante. Le choix du degré du polynôme est aussi un paramètre à fixer, ce qu'on a fait en comparant le RMSE pour différents degrés :
+	
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.7\linewidth]{fig/fig3}
+	\caption{}
+	\label{}
+\end{figure}
+
+Pour nous assurer que ces choix ont un impact non négligeable, nous comparons le premier fit avec le dernier, ainsi que les résidus de chacun :
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.9\linewidth]{fig/fig4}
+	\caption{}
+	\label{}
+\end{figure}
+ Maintenant que le processus est fixé et fait pour l'observation, nous l'appliquons au spectre du catalogue :
+ 
+ \begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.5\linewidth]{fig/fig5}
+	\caption{}
+	\label{}
+\end{figure}
+
+\newpage
+	\subsection{Fonction de transfert}
+	
+Puisque nous avons nos deux polynômes, nous pouvons en faire le rapport pour en extraire la fonction de transfert : 
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.5\linewidth]{fig/fig6}
+	\caption{}
+	\label{}
+\end{figure}	
+
+Et en vérifier son efficacité avec le spectre de Gamma :
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.5\linewidth]{fig/fig7}
+	\caption{}
+	\label{fig:tf}
+\end{figure}
+
+De toute évidence, ces deux spectres ne sont pas superposés comme attendu, ce qui signifie qu'une source d'erreur interfère avec notre fonction de transfert.
+
+	\subsection{Recherche de la source d'erreur}
+
+Pour une étoile donnée $i$, on peut écrire le spectre obtenu comme :\\
+\[e_i(\lambda) = F_i(\lambda)\cdot A_i(\lambda)\cdot S_i(\lambda) \cdot I_i(\lambda)\]
+
+avec respectivement $F(\lambda)$ le flux véritable de l'étoile observée, $A(\lambda)$ la transmission atmosphérique, $S(\lambda)$ la transmission par l'ouverture du télescope [\ref{Filippenko}], et $I(\lambda)$ la réponse de l'appareil.\\
+De plus, on peut définir nos fits de polynomes pour le spectre observé et le spectre de Vizier comme :
+\begin{align}
+P_{\text{obs}}(\lambda) = f_{\text{obs}}(\lambda)e_i^{\text{obs}}(\lambda) \qquad \text{et} \qquad P_{\text{viz}}(\lambda) = f_{\text{viz}}(\lambda)e_i^{\text{viz}}(\lambda)
+\end{align}
+où les fonctions $f_i(\lambda)$ sont simplement le ratio entre le polynome, et le spectre d'origine.\\
+La fonction de transfert calibrée à partir de $\epsilon\text{-cas}$ est alors définie comme :
+\begin{align}
+T(\lambda) = \frac{P_{\text{viz}}(\lambda)}{P_{\text{obs}}(\lambda)} = \frac{f_{\text{viz}}(\lambda)e_\epsilon^{\text{viz}}(\lambda)}{f_{\text{obs}}(\lambda)e_\epsilon^{\text{obs}}(\lambda)}
+\end{align}
+On a considéré ici que le spectre obtenu par Vizier était excellent, en d'autres termes, on utilise l'approximation :
+\begin{align}
+e_\epsilon^{\text{viz}}(\lambda) \approx F_\epsilon^V
+\end{align}
+Ainsi on peut réécrire la fonction de transfert :
+\begin{align}
+T(\lambda) = \frac{f_{\text{viz}}(\lambda)}{f_{\text{obs}}(\lambda)}\frac{F_\epsilon^V(\lambda)}{F_\epsilon^{\text{obs}}(\lambda)A_\epsilon(\lambda)S_\epsilon(\lambda)I_\epsilon(\lambda)}
+\end{align}
+Finalement, le spectre de $\gamma\text{-cas}$ calibré s'obtient ainsi :
+\begin{align}
+e_\gamma^{\text{obs}}(\lambda)\cdot T(\lambda) = \frac{f_{\text{viz}}(\lambda)}{f_{\text{obs}}(\lambda)}\cdot \frac{F_\epsilon^V(\lambda)F_\gamma^{\text{obs}}(\lambda)}{F_\epsilon^{\text{obs}}(\lambda)}\cdot \frac{A_\gamma(\lambda)}{A_\epsilon(\lambda)}\cdot \frac{S_\gamma(\lambda)}{S_\epsilon(\lambda)}\cdot \frac{I_\gamma(\lambda)}{I_\epsilon(\lambda)}
+\end{align}
+Notre décalage doit ainsi provenir de l'un de ces termes, puisque cette equation devrait correspondre au tracé de la figure \ref{fig:tf}  
+Regardons maintenant le rapport entre notre spectre calibré, que l'on notera par facilité $F_{\gamma,\text{cal}}(\lambda)$ et le spectre de Vizier, afin de quantifier l'écart observé entre les deux spectres.
+\begin{align}
+\frac{F_{\gamma,\text{cal}}(\lambda)}{F_\gamma^V(\lambda)} = \underbrace{\frac{f_{\text{viz}}(\lambda)}{f_{\text{obs}}(\lambda)}}_{(1)}\cdot \underbrace{\frac{F_\epsilon^V(\lambda)F_\gamma^{\text{obs}}(\lambda)}{F_\gamma^V(\lambda)F_\epsilon^{\text{obs}}(\lambda)}}_{(2)}\cdot \underbrace{\frac{A_\gamma(\lambda)}{A_\epsilon(\lambda)}}_{(3)}\cdot \underbrace{\frac{S_\gamma(\lambda)}{S_\epsilon(\lambda)}}_{(4)}\cdot \underbrace{\frac{I_\gamma(\lambda)}{I_\epsilon(\lambda)}}_{(5)}
+\end{align}
+On constate que l'on peut regrouper le résultat en trois termes.
+\begin{enumerate}[label=(\arabic*)]
+    \item Un terme lié au fit polynomial de nos deux spectres.
+    \item Un terme lié à la variation intrinsèque des deux étoiles, entre les observations de Vizier, et celles de la FdS.
+    \item Un terme lié à la variation des conditions atmosphérique entre l'observation de $\gamma\text{-cas}$ et $\epsilon\text{-cas}$ par la FdS.
+    \item Un terme lié à la variation des effets optiques, dues à la taille finie de l'ouverture du télescope, et les pertes à la fente, entre l'observation de $\gamma\text{-cas}$ et $\epsilon\text{-cas}$ par la FdS.
+    \item Un terme lié à la variation de la réponse de l'appareil entre l'observation de $\gamma\text{-cas}$ et $\epsilon\text{-cas}$ par la FdS. A priori, ce terme peut être négligé, les deux observations ayant eue lieu à 10 minutes d'intervalles.
+\end{enumerate}
+On peut quantifier cet écart en magnitude à différents points de notre courbe avec :
+\begin{align}
+\delta_m = -2.5\log_{10}\left(\frac{F_{\gamma ,\text{cal}}}{F_\gamma^V}\right)
+\end{align}
+On en tire immédiatement les valeurs de références:
+\begin{align}
+\delta_m(4200\AA) = +0.716\pm 0.021 \,\text{mag} , \qquad \delta_m(5000\AA) = +0.542\pm 0.012 \,\text{mag} ,\nonumber\\ 
+\delta_m(6000\AA) = +0.305\pm 0.016 \,\text{mag}, \qquad \delta_m(7000\AA) = +0.203\pm 0.037 \,\text{mag},\nonumber 
+\end{align}
+Cela confirme la tendance visuelle de notre décalage qui semble être fonction de la longueur d'onde.\\
+
+Commencons par le terme lié au fit polynomial. L'impact de celui-ci est représenté par l'incertitude liée à la matrice de covariance de nos deux fits, ainsi que l'incertitude liée à la variation des paramètre. Or, la valeur médianne de cette incertitude est de l'ordre de $\sigma_{P_\text{med}} \approx 2\%$, et la valeur maximale (aux bords) plafonne autour de $\sigma_{P_\text{max}} \approx 31\%$. En terme de magnitude, cela nous donne comme valeur médianne au premier ordre en petite variation:
+\begin{align}
+\delta m_{P,\text{med}} \approx 0.022 \,\text{mag}
+\end{align}
+A priori, ce terme ne peut donc pas expliquer les différences observées. De plus, on peut tracer le double ratio (Figure Y) :
+\begin{align}
+r = \frac{e_\gamma(\lambda)F_\epsilon^V(\lambda)}{e_\epsilon(\lambda)F_\gamma^V(\lambda)}
+\end{align}
+Ce ratio ne dépend pas des polynômes, pourtant on observe la même tendance en pente. Cela renforce donc l'idée que si ce terme provoque une incertitude non négligeable aux bords de notre spectre, il reste négligeable devant l'écart observé avec les données Vizier.\\
+
+Le terme de variation intrinsèque peut se décomposer en la variation intrinsèque de $\gamma\textit{-cas}$ et celle de $\epsilon\textit{-cas}$ :
+\begin{align}
+\delta m_\text{var}(\lambda) = + 2.5\log_{10}\left(\frac{F_\epsilon^\text{obs}(\lambda)}{F_\epsilon^V(\lambda)}\right) - 2.5\log_{10}\left(\frac{F_\gamma^{\text{obs}}(\lambda)}{F_\gamma^V(\lambda)}\right)
+\end{align}
+Or $\epsilon\textit{-cas}$ est une étoile standard, réputée stable, donc le premier terme peut être négligé. $\gamma\textit{-cas}$ en revanche, est une étoile \textit{Be classique}, connue pour sa variabilité. On observe sur celle-ci un cycle de 55-93 jours, d'amplitude $\delta_{\text{mag}} \approx 0.03 \,\text{mag}$, ainsi que trois autres cycles (respectivement de quelques heures, d'environ 200 jours et de plusieurs années) [\ref{SH}] et [\ref{HV}]. Ce premier cycle est le cycle à l'amplitude la plus importante, on constate donc à nouveau que ces variations sont encore bien trop inférieures à celles observées entre nos deux courbes. On note par ailleurs que ces observations ont montrés que la variation dans la bande B, et la variation dans la bande V sont reliées par :
+\begin{align}
+r = \frac{\Delta B}{\Delta V} \approx 0.76 \pm 0.08 < 1
+\end{align}
+Autrement dit, $\gamma\text{-cas}$ varie toujours d'avantage dans le vert/rouge que dans le bleu. Or la tendance de notre décalage est contraire à ces résultats. Ce n'est donc pas non plus la variabilité de $\gamma\text{-cas}$ qui est à l'origine de celui-ci.\\
+
+Le terme suivant représente la variation des conditions atmosphériques entre les deux observations successives par la FdS de $\gamma\textit{-cas}$ et $\epsilon\textit{-cas}$. Pour quantifier l'effet de l'atmosphère, on peut lister les principaux effets qui pourraient provoquer une telle variation.\ 
+Même dans le cadre de conditions météorologiques statiques, les étoiles ayant été observées à quelques minutes l'une de l'autre, et n'étant pas à l'exacte même position dans le ciel, l'airmass de chacune des observations n'était pas identique. On peut en tracant l'évolution de l'airmass au cours de la nuit d'observation (Figure Z), retrouver l'airmass associée à chacun des deux spectres. Avec un temps d'exposition $\Delta t = 30\,\text{s}$, on prend comme temps référence pour le calcul de l'airmass le temps médian :
+\begin{align}
+t_\text{obs} = t_i + \frac{t_f - t_i}{2}
+\end{align}
+Ainsi l'airmass se calcule simplement, dans l'approximation d'une atmosphère plan-parallèle, comme :
+\begin{align}
+X = \frac{1}{\cos{z}}
+\end{align}
+où $z$ est l'angle zénital à $t_\text{obs}$, tel qu'avec $\phi$ la latitude du site, $\delta$ la déclinaison de l'étoile et $H$ son angle horaire on a :
+\begin{align}
+\cos{z} = \sin{phi}\sin{\delta} + \cos{\phi}\cos{\delta}\cos{H}
+\end{align}
+On trouve alors dans notre cas :
+\begin{gather*}
+X_\gamma = 1.122 \qquad \text{et} \qquad X_\epsilon = 1.194\\
+\Delta X = -0.0712
+\end{gather*}
+En l'absence d'émission, on peut également écrire l'extinction atmosphérique via la loi de Beer-Lambert :
+\begin{align}
+    F_\lambda(s) = F_\lambda(0)e^{-\tau_\lambda(s)}
+\end{align}
+avec $\tau_\lambda(s) = \int \alpha_\lambda ds$ l'épaisseur optique, et $\alpha_\lambda$ le coefficient d'absorption, dépendant entre autre de la composition de l'atmosphère. $F_\lambda(s)$ est le flux reçu au sol, et $F_\lambda(0)$ est le flux hors atmosphère. On peut alors par pur argument géométrique faire apparaitre l'airmass calculée précedemment :
+\begin{align}
+    ds = \frac{dh}{\cos{z}} = Xdh
+\end{align}
+D'où:
+\begin{align}
+    \tau_\lambda(s) = X\int_0^{H_\text{atm}}\alpha_\lambda(h)dh = X\tau_{\lambda,0} 
+\end{align}
+$\tau_{\lambda,0}$ est l'épaisseur optique au zénith.
+Ainsi on en tire immédiatement la transmission atmosphérique :
+\begin{align}
+A_i(\lambda) = \frac{F_\lambda(s)}{F_\lambda(0)} = e^{-\tau_{\lambda,0}X_i}
+\end{align}
+On reconnait alors que le terme $(3)$ peut s'écrire sous la forme :
+\begin{align}
+\frac{A_\gamma}{A_\epsilon} = e^{-\tau_{\lambda,0}(X_\gamma - X_\epsilon)}
+\end{align}
+On peut alors réecrire l'extinction atmosphérique en magnitude comme [\ref{CSJM}] :
+\begin{gather}
+\delta m_\text{atm}(\lambda) = -2.5\log_{10}\left(\frac{A_\gamma}{A_\epsilon}\right) = k_\lambda(X_\gamma - X_\epsilon),\\
+k_\lambda = \frac{2.5}{\ln 10}\tau_{\lambda,0} \approx 1.086\,\tau_{\lambda,0}
+\end{gather}
+Dans notre cas, on ne tient compte que de la diffusion Rayleigh, dont l'épaisseur optique au zénith est donnée par l'expression analytique [\ref{Hansen}]:
+\begin{align}
+\tau_{\lambda,0} = 0.008569\,\lambda^{-4}\left(1+0.0113\,\lambda^{-2} + 0.00013\,\lambda^{-4}\right)\frac{P}{P_0}
+\end{align}
+avec $\lambda$ en $\mu\text{m}$ et $P/P_0 \approx 1$ pour le site de la FdS. On en déduit :
+\begin{align}
+\delta m_\text{atm}(\lambda)\approx 1.086\,\tau_{\lambda,0}\Delta X 
+\end{align}
+Avec $\Delta X = -0.0712$, on en déduit :
+\begin{gather*}
+\delta m_\text{atm}(3800\,\text{\AA}) \approx -0.0345\;\text{mag}, \\
+\delta m_\text{atm}(7500\,\text{\AA}) \approx -0.0021\;\text{mag}.
+\end{gather*}
+On constate d'une part que ce terme est une fois de plus d'ordre négligeable devant l'écart mesuré, qui plus est il est négatif, il a donc même tendance à tirer la courbe vers le bas (Figure jsais plus cb).
+On note cependant que ce calcul néglige donc les effets de diffusion par les aérosols, c'est une borne inférieure à l'effet atmosphérique.\\
+On a ici considéré les effets de conditions statiques, mais il est aussi envisageable, à priori, que ce terme de Rayleigh est varié d'une prise à l'autre. Cependant on remarque dans (22) que le seul terme dépendant du temps est le rapport de pression. Pour recréer l'écart observé entre nos courbes à $4200\,\AA$, il faudrait une variation de pression telle que : 
+\begin{align}
+\left|\frac{P}{P_0}\right| = \left|\frac{0.716}{-0.02274}\right| \approx 31.5
+\end{align}
+Une telle différence de pression n'est évidemment pas réalisable physiquement par un quelconque phénomène météorologique terrestre. Le dernier point à aborder serait une couverture nuageuse. Effectivement, le passage d'un nuage d'une prise à l'autre pourrait provoquer une baisse importante de magnitude. Cependant, la section efficace d'extinction d'un nuage (gouttelettes d'eau et cristaux de glace) est indépendante de $\lambda$. Un tel phénomène ne peut donc qualitativement pas expliquer la pente très nette observée par notre décalage, puisque le terme $\frac{A_\gamma}{A_\epsilon}$ serait alors gouverné en majorité par une constante.\\
+
+Le seul terme restant capable d'expliquer ce décalage est donc le terme lié aux effets optiques due à la fente du capteur (et éventuellement la variation de ces deux effets). (à nouveau le papier de Filippenko cité au début) montre deux problèmes majeurs qui en découlent lorsqu'on une étoile n'est pas observement exactement au zénith. Si le spectre est enregistré à une longueur d'onde qui diffère de celle à laquelle l'étoile est centrée dans la fente (par exemple si le système de guidage du télescope repose sur une longueur d'onde précise), alors une partie non négligeable de lumière est perdue hors de la fente. Même dans le cas où la cible serait centrée dans la fente à une longueur d'onde médiane, d'avantage de lumière sera donc perdue aux extrémités du spectre. Dans tout les cas, le spectre sera faussé. Il cite notamment un cas chiffré, avec une étoile proche du zénith ($X \approx 1.1$, proche de notre cas de figure), et une fente rectangulaire $2" \times 4"$. Il reporte alors la fraction de lumière entrant dans la fente comme :
+\begin{itemize}
+    \item $81.1\%\quad \text{à} \quad 5000\,\AA,$
+    \item $79.5\%\quad \text{à} \quad 6500\,\AA,$
+    \item $69.7\%\quad \text{à} \quad 3500\,\AA.$
+\end{itemize}
+On constate immédiatement que les ordres de grandeurs sont bien plus importants. On ne dispose pas des dimensions du spectromètre utilisé, ni des conditions d'observations au moment des deux prises, mais la tendance et les ordres de grandeur semblent tout à fait expliquer notre décalage. Il s'agit donc probablement de la source principale de cet écart. Quantifier plus exactement l'effet attendu avec les conditions précises de l'observation, et du matériel pourrait sans doute permettre de trancher sur la question.
+
+
+\section{Conclusion}
+% Section obligatoire
+% Résumé bref des étapes de traitement
+% Description brève des mesures spectroscopiques/photométriques finales
+% Brève analyse astrophysique, commentaires pertinents, tâches spécifiques à chaque projet
+Pour conclure, en choisissant une étoile de référence nous avons déterminé une fonction de transfert pour ensuite l'utiliser et obtenir le spectre d'une autre étoile. Nos deux étoiles, sont Epsilon et Gamma de la constellation de Cassiopée, dont nous avons pour les deux, un spectre obtenus par l'observation à la fac des sciences, non calibré, et un spectre calibré du catalogue Vizier. Notre étoile de référence est Epsilon, que nous avons aligné sur le même domaine de longueur d'onde afin que l'approximation polynômiale soit sur la même intervalle. Après avoir définit une méthode d'approximation suffisamment précise (les fits), nous avons pu récupérer les deux spectres approximés et en faire le rapport : c'est notre fonction de transfert. Pourtant, en appliquant cette fonction à Gamma, il y a un écart évident entre les deux spectres, alors qu'ils devraient se superposer. Notre regard s'est alors portés sur différentes erreurs possibles dont la seule concluante serait les conditions d'observations, notamment l'ouverture de la fente du télescope, dont nous n'avons pas les informations.
+
+
+%%% Bibliographie %%%
+\newpage
+\addcontentsline{toc}{section}{Bibliographie}
+\bibliographystyle{sty/LivRevSolar}
+\bibliography{2026-projet_HAP703P_M1CCP_Vultaggio_Guigal}
+
+\section*{Références web}
+%%% Limiter au maximum cette section, préférer les références bibliographiques plus classiques
+%%% Dans le cas où wikipedia ou une autre source de vulgarisation est utilisée, citer la publication
+%%% scientifique d'origine
+\addcontentsline{toc}{section}{Références web}
+\renewcommand{\labelenumi}{[\arabic{enumi}]}
+\begin{enumerate}
+  \item \label{Filippenko} Filippenko, A. v. (1982), \textit{The importance of atmospheric differential refraction in spectrophotometry}, \url{http://umontpellier.fr}
+  \item \label{SH} Robinson, Smith et Henry 2002, astro-ph/0205278 
+  \item \label{HV} Smith, Henry et Vishniac 2012, arXiv:1209.4394
+  \item \label{CSJM} C. Sterken and J. Manfroid (1992), Astronomical Photometry: A Guide
+  \item \label{Hansen} Hansen, J.E. et Travis, L. D. (1974), \textit{Light scattering in planetry atmospheres}
+\end{enumerate}
+
+%%% Annexes %%%
+\newpage
+\appendix
+\section{Utilisation de l'IA générative}
+% Section obligatoire
+% Précisez l'utilisation de l'IA générative pour les tâches
+% suivantes. Des exemples sont donnés pour chacune d'elles :
+% * production de données scientifiques
+%  - code informatique : optimisation, correction,
+%    génération et conception de code
+%  - calculs analytiques
+%  - analyse des résultats bruts
+%  - ajustement de modèles
+% * bibliographie
+%  - recherche d'ouvrages ou d'articles pertinents
+%  - préparation d'une synthèse bibliographique
+%  - préparation d'un état de l'art
+%  - ajout de références au rapport
+% * rédaction du rapport
+%  - mise en forme du rapport
+%  - traduction de texte
+%  - correction du texte que vous avez rédigé
+%  - rédaction de l'introduction, de la conclusion ou des
+%    résumés
+%  - rédaction de paragraphes ou de sections
+% * production de figures ou de graphiques
+%  - amélioration esthétique d'un graphique
+%  - réalisation d'un schéma ou d'une illustration
+%    explicative
+%  - génération d'un graphique ou ajustement aux données
+% * confidentialité et intégrité
+%  - comment avez-vous préservé la confidentialité des
+%    données restreintes ou non publiées ainsi que des
+%    documents fournis % par les enseignants lors de
+%    l'utilisation de l'IA ?
+L'utilisation de Claude (Sonnet 5.5) est uniquement dans le notebook (code python), et mentionné lorsque cela a été fait. Son utilisation a été essentiellement pour des corrections de bug.
+Le rapport n'a ni été modifiée ni été relue par une IA.
+Aucune des données fournies ou obtenues pour notre projet n'a été lu par une IA.
+
+%%% Résumés fr/en en 4e de couverture %%%
+\newpage
+\hbox{}
+\vfill
+\thispagestyle{empty}
+% Page obligatoire
+% Le résumé en anglais doit être une traduction fidèle du
+% résumé en français
+% Les deux résumés doivent tenir sur une page
+
+\begin{resumefr}
+  Ainsi, nous sommes partis de deux étoiles, Epsilon et Gamma, toutes deux dans la constellations de Cassiopée. Pour chacune d'entre elles, nous avons un spectre non calibré, depuis l'observatoire de la fac des sciences, ainsi qu'un spectre calibré, du catalogue (Vizier). Nous avons alignés ces spectres sur les mêmes longueurs d'onde, afin de réaliser des approximations polynômiales bien définies sur les mêmes intervalles, dont nous avons ensuite fait le rapport pour en déduire une fonction de transfert. Ce travail a été fait sur une des deux étoile choisie arbitrairement, ici Epsilon, avant d'être vérifiée sur une autre, Gamma. L'application de cette fonction de transfert n'a pas fournit les résultats espérés, nous avons alors cherché une explication à ce décalage à l'aide de la littérature. Notre conclusion est que le problème vient des conditions d'observations, en particulier de la fente du télescope sur laquelle nous n'avons aucune donnée.
+\end{resumefr}
+
+\vskip5.em
+
+\begin{resumeen}
+Thus, we went from two stars, Epsilon and Gamma, both in Cassiopea constellation. For both of them, we have a non-calibrated spectrum, from the observatoire of fac des sciences, as well as a calibrated spectrum, from catalogue (Vizier). We have aligned these spectrums on the same wavelength, in order to make polynomial approximations on the right interval, which we then make the ratio to deduct a transfer function. This work has been done on one of the two stars arbitrary chosen, here Epsilon, before being check on another, Gamma. The application of this transfer function didn't give us the expected results, so we searched an explication for this shift in litteratur. Our conclusion is that the issue is from the conditions of the observations, particularly the opening slot on which we haven't any data.
+\end{resumeen}
+
+\vskip5.em
+
+\begin{contribution}
+  Préciser brièvement les contributions respectives de chaque auteur du rapport. 
+ %à modifier à la fin si on modifie encore des trucs etc, et s'il veut qqch de plus précis ?
+	\begin{itemize}
+  		\item \textbf{Vultaggio Yann :} Rédaction du notebook quasi complète, rédaction de plusieurs parties et relecture/correction du rapport
+  		\item \textbf{Guigal Enzo :} Rédaction du rapport, relecture/correction du notebook
+  	\end{itemize}
+\end{contribution}
+
+\vskip5.em
+
+% optionnel
+% \begin{remerciements}
+%   Remerciements aux personnes et structures ayant permis la réalisation du projet, dédicaces...
+% \end{remerciements}
+\vfill
+\vskip3.cm
+\hrulefill
+
+\end{document}          

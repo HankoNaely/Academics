@@ -15,6 +15,8 @@ from astropy.coordinates import EarthLocation
 from astroplan import Observer
 from astroplan import FixedTarget
 import matplotlib.dates as mdates
+from astroplan.plots import plot_finder_image
+
 
 warnings.simplefilter('ignore', FITSFixedWarning)
 
@@ -638,3 +640,87 @@ ax.legend(loc='upper right')
 plt.tight_layout()
 fig.savefig(os.path.join(fig_dir, 'figure_12.png'), dpi=200, bbox_inches='tight')
 plt.show()
+
+
+# ============================================
+# SIDE-BY-SIDE EPSILON CAS CONTINUUM FITS
+# ============================================
+fig, axes = plt.subplots(
+    2, 2, figsize=(14, 8), sharex=True,
+    gridspec_kw={'height_ratios': [3, 1], 'hspace': 0.08, 'wspace': 0.15}
+)
+
+panels = [
+    (
+        lam_obs, flux_obs, fit_final, res_final, sig_final, ~good_obs,
+        eps_line_windows, r2_final, ratio_final,
+        'Observed spectrum', r"Flux $(e^{-}/s)$", None, 2
+    ),
+    (
+        lam_vizier_eps_c_masked, flux_vizier_eps_c_masked, fit_v, res_v, sig_v, ~good_viz,
+        viz_windows, r2_v, ratio_v,
+        'Vizier spectrum', r"Flux $(mW\,m^{-2}\,cm^{-1})$", '.', 3
+    ),
+]
+
+for col, (lam, flux, fit, res, sig, masked, windows, r2, ratio, spec_lbl, ylabel, marker, ms) in enumerate(panels):
+    ax_top, ax_bot = axes[0, col], axes[1, col]
+
+    # Spectrum and polynomial fit
+    ax_top.plot(lam, flux, color='tab:blue', lw=1, marker=marker, ms=ms, label=spec_lbl)
+    ax_top.plot(
+        lam, fit, color='tab:green', lw=1.5,
+        label=f'Polynomial fit (deg={deg}), (R²={round(r2, 3)}), (Ratio={round(ratio, 3)})'
+    )
+    if np.any(masked):
+        ax_top.plot(lam[masked], flux[masked], 'k.', ms=ms, label='Masked points')
+
+    ax_top.set_ylabel(ylabel)
+    ax_top.grid(True, alpha=0.3)
+
+    # Shaded line windows on both panels
+    for k, (lo, hi) in enumerate(windows):
+        ax_top.axvspan(lo, hi, color='tab:orange', alpha=0.25, lw=0, label='Line windows' if k == 0 else None)
+        ax_bot.axvspan(lo, hi, color='tab:orange', alpha=0.25, lw=0)
+    ax_top.legend(loc='upper right')
+
+    # Residuals
+    ax_bot.plot(lam[~masked], res[~masked], color='tab:blue', marker='.', ms=ms, linestyle='')
+    ax_bot.axhline(0, color='k', lw=0.8)
+    ax_bot.axhline(sig, color='tab:red', lw=1, linestyle='--', label=f'$\\pm{nsig}\\sigma$ = {sig:.1f}')
+    ax_bot.axhline(-sig, color='tab:red', lw=1, linestyle='--')
+    ax_bot.set_xlabel("Wavelength (A)")
+    ax_bot.set_ylabel("Residuals")
+    ax_bot.grid(True, alpha=0.3)
+    ax_bot.legend(loc='upper right')
+
+fig.savefig(os.path.join(fig_dir, 'figure_12.png'), dpi=200, bbox_inches='tight')
+plt.show()
+
+
+# ============================================
+# SIDE-BY-SIDE TRANSFER FUNCTION & CALIBRATED GAMMA CAS
+# ============================================
+fig, (ax1, ax2) = plt.subplots(
+    1, 2, figsize=(14, 6), sharex=True,
+    gridspec_kw={'wspace': 0.15}
+)
+
+# Left: Transfer function
+ax1.plot(lam_obs, R, color='tab:red', lw=2, label=r'$P_{\rm viz}/P_{\rm obs}$')
+ax1.set_xlabel("Wavelength (A)")
+ax1.set_ylabel(r"Transfer function $(mW\,m^{-2}\,cm^{-1}) / (e^{-}/s)$")
+ax1.grid(True, alpha=0.3)
+ax1.legend(loc='upper right')
+
+# Right: First application to Gamma Cas (uncorrected) vs Vizier
+ax2.plot(lam_g, flux_gam_cal, color='tab:red', lw=1, label='Gamma Cas (FdS)')
+ax2.plot(lam_vizier_gam_c[vg], flux_vizier_gam_c[vg], color='orange', lw=1.5, marker='.', ms=3, label='Gamma Cas (Vizier)')
+ax2.set_xlabel("Wavelength (A)")
+ax2.set_ylabel(r"Flux $(mW\,m^{-2}\,cm^{-1})$")
+ax2.grid(True, alpha=0.3)
+ax2.legend(loc='upper right')
+
+fig.savefig(os.path.join(fig_dir, 'figure_13.png'), dpi=200, bbox_inches='tight')
+plt.show()
+
