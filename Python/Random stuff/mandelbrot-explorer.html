@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mandelbrot Explorer</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    overflow: hidden;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #canvas {
+    display: block;
+    cursor: grab;
+  }
+  #canvas.dragging {
+    cursor: grabbing;
+  }
+  #hud {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    color: #eee;
+    background: rgba(0,0,0,0.55);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: none;
+    user-select: none;
+  }
+  #hud b { color: #fff; }
+  #controls {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    background: rgba(0,0,0,0.55);
+    padding: 8px 10px;
+    border-radius: 8px;
+    display: flex;
+    gap: 8px;
+  }
+  button {
+    background: #333;
+    color: #eee;
+    border: 1px solid #555;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button:hover { background: #444; }
+  #progress {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: #6cf;
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="hud">
+  <div>Zoom: <b id="zoomVal">1x</b> &nbsp; Iterations: <b id="iterVal">150</b></div>
+  <div>Scroll = zoom to cursor &nbsp; | &nbsp; Drag = pan &nbsp; | &nbsp; Double-click = zoom in</div>
+</div>
+
+<div id="controls">
+  <button id="resetBtn">Reset view</button>
+  <button id="savePng">Save PNG</button>
+</div>
+
+<div id="progress"></div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const zoomValEl = document.getElementById('zoomVal');
+const iterValEl = document.getElementById('iterVal');
+const progressEl = document.getElementById('progress');
+
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); render(); });
+
+// View state: center point + half-height of the view in the complex plane
+const HOME = { cx: -0.5, cy: 0.0, halfH: 1.4 };
+let view = { cx: HOME.cx, cy: HOME.cy, halfH: HOME.halfH };
+
+function zoomFactor() {
+  return HOME.halfH / view.halfH;
+}
+
+function maxIterFor(zoom) {
+  // Scale iterations up as we zoom in, capped for performance
+  const base = 150;
+  const scaled = base + Math.log2(Math.max(zoom, 1)) * 60;
+  return Math.min(Math.floor(scaled), 3000);
+}
+
+// Precompute a smooth color palette
+const PALETTE_SIZE = 2048;
+const palette = new Uint8ClampedArray(PALETTE_SIZE * 3);
+(function buildPalette() {
+  for (let i = 0; i < PALETTE_SIZE; i++) {
+    const t = i / PALETTE_SIZE;
+    // Smooth cyclic palette using cosine gradients
+    const r = 9 * (1 - t) * t * t * t * 255;
+    const g = 15 * (1 - t) * (1 - t) * t * t * 255;
+    const b = 8.5 * (1 - t) * (1 - t) * (1 - t) * t * 255;
+    palette[i*3+0] = r;
+    palette[i*3+1] = g;
+    palette[i*3+2] = b;
+  }
+})();
+
+let renderToken = 0;
+
+function render() {
+  const myToken = ++renderToken;
+  const zoom = zoomFactor();
+  const maxIter = maxIterFor(zoom);
+  zoomValEl.textContent = zoom < 1000
+    ? zoom.toFixed(1) + 'x'
+    : zoom.toExponential(2) + 'x';
+  iterValEl.textContent = maxIter;
+
+  const halfH = view.halfH;
+  const halfW = halfH * (W / H);
+  const xMin = view.cx - halfW, xMax = view.cx + halfW;
+  const yMin = view.cy - halfH, yMax = view.cy + halfH;
+
+  const imgData = ctx.createImageData(W, H);
+  const data = imgData.data;
+
+  const rowsPerChunk = 24;
+  let row = 0;
+
+  progressEl.style.width = '0%';
+
+  function computeChunk() {
+    if (myToken !== renderToken) return; // a newer render superseded this one
+
+    const rowEnd = Math.min(row + rowsPerChunk, H);
+    for (let py = row; py < rowEnd; py++) {
+      const cy = yMax - (py / (H - 1)) * (yMax - yMin);
+      for (let px = 0; px < W; px++) {
+        const cx = xMin + (px / (W - 1)) * (xMax - xMin);
+
+        // Cardioid / period-2 bulb quick check to skip interior points fast
+        const x4 = cx - 0.25, q = x4*x4 + cy*cy;
+        let iter;
+        if (q * (q + x4) < 0.25 * cy * cy) {
+          iter = maxIter;
+        } else if ((cx+1)*(cx+1) + cy*cy < 0.0625) {
+          iter = maxIter;
+        } else {
+          let zx = 0, zy = 0, zx2 = 0, zy2 = 0;
+          iter = 0;
+          while (zx2 + zy2 <= 4 && iter < maxIter) {
+            zy = 2 * zx * zy + cy;
+            zx = zx2 - zy2 + cx;
+            zx2 = zx * zx;
+            zy2 = zy * zy;
+            iter++;
+          }
+          // Smooth coloring (continuous escape-time)
+          if (iter < maxIter) {
+            const logZn = Math.log(zx2 + zy2) / 2;
+            const nu = Math.log(logZn / Math.LN2) / Math.LN2;
+            iter = iter + 1 - nu;
+          }
+        }
+
+        const idx = (py * W + px) * 4;
+        if (iter >= maxIter) {
+          data[idx] = 0; data[idx+1] = 0; data[idx+2] = 0; data[idx+3] = 255;
+        } else {
+          const t = ((iter * 8) % PALETTE_SIZE + PALETTE_SIZE) % PALETTE_SIZE;
+          const pi = (t | 0) * 3;
+          data[idx] = palette[pi];
+          data[idx+1] = palette[pi+1];
+          data[idx+2] = palette[pi+2];
+          data[idx+3] = 255;
+        }
+      }
+    }
+    row = rowEnd;
+    progressEl.style.width = Math.round((row / H) * 100) + '%';
+
+    if (row < H) {
+      setTimeout(computeChunk, 0);
+    } else {
+      ctx.putImageData(imgData, 0, 0);
+      progressEl.style.width = '0%';
+    }
+  }
+
+  computeChunk();
+}
+
+// --- Interaction ---
+
+function screenToComplex(px, py) {
+  const halfH = view.halfH;
+  const halfW = halfH * (W / H);
+  const xMin = view.cx - halfW, xMax = view.cx + halfW;
+  const yMin = view.cy - halfH, yMax = view.cy + halfH;
+  const cx = xMin + (px / (W - 1)) * (xMax - xMin);
+  const cy = yMax - (py / (H - 1)) * (yMax - yMin);
+  return { cx, cy };
+}
+
+let renderPending = false;
+function scheduleRender() {
+  if (renderPending) return;
+  renderPending = true;
+  requestAnimationFrame(() => { renderPending = false; render(); });
+}
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 0.8 : 1.25; // scroll up = zoom in
+  const { cx, cy } = screenToComplex(e.offsetX, e.offsetY);
+
+  // Zoom toward the point under the cursor
+  view.cx = cx + (view.cx - cx) * factor;
+  view.cy = cy + (view.cy - cy) * factor;
+  view.halfH *= factor;
+
+  scheduleRender();
+}, { passive: false });
+
+canvas.addEventListener('dblclick', (e) => {
+  const { cx, cy } = screenToComplex(e.offsetX, e.offsetY);
+  view.cx = cx + (view.cx - cx) * 0.4;
+  view.cy = cy + (view.cy - cy) * 0.4;
+  view.halfH *= 0.4;
+  scheduleRender();
+});
+
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('mousedown', (e) => {
+  dragging = true;
+  lastX = e.clientX; lastY = e.clientY;
+  canvas.classList.add('dragging');
+});
+window.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+
+  const halfH = view.halfH;
+  const halfW = halfH * (W / H);
+  view.cx -= dx / W * (2 * halfW);
+  view.cy += dy / H * (2 * halfH);
+  scheduleRender();
+});
+window.addEventListener('mouseup', () => {
+  dragging = false;
+  canvas.classList.remove('dragging');
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  view = { cx: HOME.cx, cy: HOME.cy, halfH: HOME.halfH };
+  render();
+});
+
+document.getElementById('savePng').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.download = 'mandelbrot.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+
+render();
+</script>
+
+</body>
+</html>
